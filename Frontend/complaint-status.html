@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Complaint Status - Avantika University</title>
+    <link rel="stylesheet" href="./src/output.css" />
+  </head>
+
+  <body class="min-h-screen bg-gray-50">
+    <div
+      class="hidden lg:block fixed inset-y-0 left-0 w-64 bg-white border-r border-gray-200"
+    >
+      <div class="p-6 border-b border-gray-200">
+        <div class="flex items-center gap-3">
+          <img src="./imgs/logo.png" class="w-12 h-12 rounded-lg" />
+          <div>
+            <div class="font-semibold text-gray-900">Avantika Unified</div>
+            <div class="text-xs text-gray-500">Student Portal</div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="p-4 space-y-1">
+        <a
+          href="student-dashboard.html"
+          class="block px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-100"
+        >
+          Home
+        </a>
+        <a
+          href="raise-complaint.html"
+          class="block px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-100"
+        >
+          Raise Complaint
+        </a>
+        <a
+          href="request-outing.html"
+          class="block px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-100"
+        >
+          Request Outing
+        </a>
+        <a
+          href="events.html"
+          class="block px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-100"
+        >
+          Events
+        </a>
+      </nav>
+
+      <div class="p-4 border-t border-gray-200">
+        <button
+          onclick="logout()"
+          class="w-full px-4 py-2 text-left text-sm text-gray-600 hover:text-red-800"
+        >
+          Logout
+        </button>
+      </div>
+    </div>
+
+    <div class="lg:ml-64 pb-24 lg:pb-8">
+      <!-- Header -->
+      <header
+        class="bg-white border-b border-gray-200 px-4 py-4 lg:px-8 lg:py-6"
+      >
+        <div class="flex items-center justify-between">
+          <!-- Left -->
+          <div class="flex items-center gap-4">
+            <a
+              href="student-dashboard.html"
+              class="lg:hidden p-2 -ml-2 text-gray-600 hover:text-red-800"
+            >
+              <svg
+                class="w-6 h-6"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M10 19l-7-7m0 0l7-7m-7 7h18"
+                />
+              </svg>
+            </a>
+
+            <div>
+              <h1 class="text-lg font-semibold text-gray-900">
+                Complaint Status
+              </h1>
+              <p class="text-sm text-gray-600">
+                Track and review your submitted complaints
+              </p>
+            </div>
+          </div>
+
+          <!-- Right -->
+          <div class="flex items-center gap-3 relative">
+            <!-- New Complaint (desktop only) -->
+            <a
+              href="raise-complaint.html"
+              class="hidden sm:inline-block px-4 py-2 bg-red-800 text-white rounded-lg text-sm hover:bg-red-900"
+            >
+              New Complaint
+            </a>
+
+            <!-- Profile Button -->
+            <button
+              id="profileBtn"
+              class="flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-gray-100 focus:outline-none"
+            >
+              <div
+                class="w-8 h-8 rounded-full bg-red-800 text-white flex items-center justify-center text-sm font-medium"
+              >
+                S
+              </div>
+            </button>
+
+            <!-- Profile Dropdown -->
+            <div
+              id="profileMenu"
+              class="hidden absolute right-0 top-full mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-sm z-50"
+            >
+              <a
+                href="complaint-status.html"
+                class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+              >
+                Your Complaints
+              </a>
+              <a
+                href="outing-status.html"
+                class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+              >
+                Outing History
+              </a>
+              <button
+                onclick="logout()"
+                class="w-full text-left px-4 py-2 text-sm text-red-700 hover:bg-red-50"
+              >
+                Logout
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Content -->
+      <main class="p-4 lg:p-8">
+        <div class="max-w-3xl mx-auto space-y-4">
+          <!-- Complaint Item -->
+          <div class="bg-white border border-gray-200 rounded-lg p-4">
+            <div class="flex justify-between items-start">
+              <div>
+                <div class="text-xs text-gray-500 font-mono mb-1">
+                  CMP-003 · Priority: Low
+                </div>
+                <h3 class="font-medium text-gray-900">Maintenance</h3>
+                <p class="text-sm text-gray-600 mt-1">
+                  Broken window in common room
+                </p>
+              </div>
+              <span
+                class="text-xs bg-yellow-100 text-yellow-700 px-2 py-1 rounded"
+              >
+                Pending
+              </span>
+            </div>
+
+            <div
+              class="flex justify-between items-center mt-3 text-xs text-gray-500"
+            >
+              <span>Submitted: Jan 23, 2026</span>
+              <button class="text-red-800 hover:underline">View details</button>
+            </div>
+          </div>
+
+          <!-- Complaint Item -->
+          <div class="bg-white border border-gray-200 rounded-lg p-4">
+            <div class="flex justify-between items-start">
+              <div>
+                <div class="text-xs text-gray-500 font-mono mb-1">
+                  CMP-002 · Priority: Medium
+                </div>
+                <h3 class="font-medium text-gray-900">Food & Mess</h3>
+                <p class="text-sm text-gray-600 mt-1">
+                  Quality of dinner needs improvement
+                </p>
+              </div>
+              <span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">
+                In Progress
+              </span>
+            </div>
+
+            <div
+              class="flex justify-between items-center mt-3 text-xs text-gray-500"
+            >
+              <span>Submitted: Jan 22, 2026</span>
+              <button class="text-red-800 hover:underline">View details</button>
+            </div>
+          </div>
+
+          <!-- Complaint Item -->
+          <div class="bg-white border border-gray-200 rounded-lg p-4">
+            <div class="flex justify-between items-start">
+              <div>
+                <div class="text-xs text-gray-500 font-mono mb-1">
+                  CMP-001 · Priority: High
+                </div>
+                <h3 class="font-medium text-gray-900">Hostel Facilities</h3>
+                <p class="text-sm text-gray-600 mt-1">
+                  AC not working in Room 204
+                </p>
+              </div>
+              <span
+                class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded"
+              >
+                Resolved
+              </span>
+            </div>
+
+            <div
+              class="flex justify-between items-center mt-3 text-xs text-gray-500"
+            >
+              <span>Submitted: Jan 20, 2026</span>
+              <button class="text-red-800 hover:underline">View details</button>
+            </div>
+          </div>
+
+          <!-- Empty state (keep for production) -->
+          <!--
+          <div class="text-center text-sm text-gray-500 py-12">
+            No complaints submitted yet.
+          </div>
+          -->
+        </div>
+      </main>
+    </div>
+
+    <div id="mobileNav"></div>
+
+    <script src="js/components.js"></script>
+    <script>
+      loadMobileNav("student", "complaint-status");
+
+      // Profile dropdown
+      const profileBtn = document.getElementById("profileBtn");
+      const profileMenu = document.getElementById("profileMenu");
+
+      profileBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        profileMenu.classList.toggle("hidden");
+      });
+
+      document.addEventListener("click", () => {
+        profileMenu.classList.add("hidden");
+      });
+
+      function logout() {
+        sessionStorage.clear();
+        window.location.href = "index.html";
+      }
+
+      if (!sessionStorage.getItem("userRole")) {
+        window.location.href = "index.html";
+      }
+    </script>
+  </body>
+</html>

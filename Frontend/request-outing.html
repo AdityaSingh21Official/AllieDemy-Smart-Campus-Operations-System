@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Request Outing - Avantika University</title>
+    <link rel="stylesheet" href="./src/output.css" />
+  </head>
+
+  <body class="min-h-screen bg-gray-50">
+    <!-- Desktop Sidebar -->
+    <div
+      class="hidden lg:block fixed inset-y-0 left-0 w-64 bg-white border-r border-gray-200"
+    >
+      <div class="p-6 border-b border-gray-200">
+        <div class="flex items-center gap-3">
+          <img src="./imgs/logo.png" class="w-12 h-12 rounded-lg" />
+          <div>
+            <div class="font-semibold text-gray-900">Avantika Unified</div>
+            <div class="text-xs text-gray-500">Student Portal</div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="p-4 space-y-1">
+        <a
+          href="student-dashboard.html"
+          class="block px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-100"
+        >
+          Home
+        </a>
+        <a
+          href="raise-complaint.html"
+          class="block px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-100"
+        >
+          Raise Complaint
+        </a>
+        <a
+          href="request-outing.html"
+          class="block px-4 py-2 rounded-lg bg-red-50 text-red-800 font-medium"
+        >
+          Request Outing
+        </a>
+        <a
+          href="events.html"
+          class="block px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-100"
+        >
+          Events
+        </a>
+      </nav>
+
+      <div class="p-4 border-t border-gray-200">
+        <button
+          onclick="logout()"
+          class="w-full px-4 py-2 text-left text-sm text-gray-600 hover:text-red-800"
+        >
+          Logout
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="lg:ml-64 pb-24">
+      <!-- Header -->
+      <header
+        class="bg-white border-b border-gray-200 px-6 py-5 flex justify-between"
+      >
+        <div>
+          <h1 class="text-lg font-semibold text-gray-900">Request Outing</h1>
+          <p class="text-sm text-gray-600 mt-1">
+            Submit an outing request for warden approval
+          </p>
+        </div>
+
+        <div class="relative">
+          <!-- Profile Button -->
+          <button
+            id="profileBtn"
+            class="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-gray-100 focus:outline-none"
+          >
+            <div
+              class="w-8 h-8 rounded-full bg-red-800 text-white flex items-center justify-center text-sm font-medium"
+            >
+              S
+            </div>
+            <span class="hidden sm:block text-sm text-gray-700"> Student </span>
+          </button>
+
+          <!-- Dropdown -->
+          <div
+            id="profileMenu"
+            class="hidden absolute right-0 mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-sm z-50"
+          >
+            <a
+              href="complaint-status.html"
+              class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+            >
+              Your Complaints
+            </a>
+            <a
+              href="outing-status.html"
+              class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+            >
+              Outing History
+            </a>
+            <button
+              onclick="logout()"
+              class="w-full text-left px-4 py-2 text-sm text-red-700 hover:bg-red-50"
+            >
+              Logout
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Content -->
+      <section class="px-6 py-6 max-w-3xl">
+        <!-- Form Card -->
+        <div
+          id="formCard"
+          class="bg-white border border-gray-200 rounded-lg p-6"
+        >
+          <form id="outingForm" class="space-y-5">
+            <div>
+              <label class="block text-sm font-medium text-gray-900 mb-1"
+                >Category</label
+              >
+              <select
+                id="category"
+                required
+                class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-800"
+              >
+                <option value="">Select</option>
+                <option value="college">College</option>
+                <option value="self">Self</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-900 mb-1"
+                >Time Slot</label
+              >
+              <div class="flex gap-6 text-sm">
+                <label class="flex items-center gap-2 text-gray-700">
+                  <input
+                    type="radio"
+                    name="timeSlot"
+                    value="day"
+                    checked
+                    class="text-red-800 focus:ring-red-800"
+                  />
+                  Day
+                </label>
+                <label class="flex items-center gap-2 text-gray-700">
+                  <input
+                    type="radio"
+                    name="timeSlot"
+                    value="night"
+                    class="text-red-800 focus:ring-red-800"
+                  />
+                  Night
+                </label>
+              </div>
+            </div>
+
+            <p class="text-sm text-gray-600">Outing Date: <b> Today</b></p>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-900 mb-1"
+                >Destination</label
+              >
+              <input
+                type="text"
+                id="destination"
+                required
+                placeholder="Enter destination"
+                class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-800"
+              />
+            </div>
+
+            <button
+              type="submit"
+              class="w-full bg-red-800 text-white py-2 rounded-lg text-sm font-medium hover:bg-red-900 transition-colors"
+            >
+              Submit Request
+            </button>
+          </form>
+        </div>
+
+        <!-- Status Card (Hidden by default) -->
+        <div
+          id="statusCard"
+          class="hidden bg-white border border-gray-200 rounded-lg p-8 text-center"
+        >
+          <div class="mb-6">
+            <!-- Status Icon -->
+            <div
+              id="statusIcon"
+              class="mx-auto w-16 h-16 rounded-full bg-amber-100 flex items-center justify-center mb-4"
+            >
+              <svg
+                class="w-8 h-8 text-amber-600"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                ></path>
+              </svg>
+            </div>
+
+            <!-- Status Text -->
+            <h2
+              id="statusTitle"
+              class="text-xl font-semibold text-gray-900 mb-2"
+            >
+              Waiting for Approval
+            </h2>
+            <p id="statusMessage" class="text-sm text-gray-600">
+              Your outing request has been submitted. Please wait for warden
+              approval.
+            </p>
+          </div>
+
+          <!-- View QR Button -->
+          <button
+            onclick="window.location.href = 'student-qr.html'"
+            class="px-6 py-2 bg-red-800 text-white rounded-lg text-sm font-medium hover:bg-red-900 transition-colors"
+          >
+            View QR / Status
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <div
+      class="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg z-50"
+    >
+      <div class="grid grid-cols-4 gap-1 px-2 py-2">
+        <a
+          href="student-dashboard.html"
+          class="flex flex-col items-center gap-1 py-2 px-3 rounded-lg text-gray-600"
+        >
+          <svg
+            class="w-5 h-5"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
+            />
+          </svg>
+          <span class="text-xs">Home</span>
+        </a>
+        <a
+          href="raise-complaint.html"
+          class="flex flex-col items-center gap-1 py-2 px-3 rounded-lg text-gray-600"
+        >
+          <svg
+            class="w-5 h-5"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+            />
+          </svg>
+          <span class="text-xs text-center">Raise Complaint</span>
+        </a>
+        <a
+          href="request-outing.html"
+          class="flex flex-col items-center gap-1 py-2 px-3 rounded-lg bg-red-50 text-red-800"
+        >
+          <svg
+            class="w-5 h-5"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+            />
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+            />
+          </svg>
+          <span class="text-xs text-center">Request Outings</span>
+        </a>
+        <a
+          href="events.html"
+          class="flex flex-col items-center gap-1 py-2 px-3 rounded-lg text-gray-600"
+        >
+          <svg
+            class="w-5 h-5"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+            />
+          </svg>
+          <span class="text-xs">Events</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- SCRIPT -->
+    <script>
+      function logout() {
+        sessionStorage.clear();
+        window.location.href = "index.html";
+      }
+
+      const token = sessionStorage.getItem("token");
+      if (!token) {
+        window.location.href = "index.html";
+      }
+
+      const formCard = document.getElementById("formCard");
+      const statusCard = document.getElementById("statusCard");
+      const statusTitle = document.getElementById("statusTitle");
+      const statusMessage = document.getElementById("statusMessage");
+      const statusIcon = document.getElementById("statusIcon");
+
+      // Check status on page load
+      async function checkStatus() {
+        try {
+          const res = await fetch(
+            "http://localhost:3000/api/outing/my-status",
+            {
+              headers: { Authorization: token },
+            },
+          );
+
+          if (!res.ok) {
+            console.error("Status check failed:", res.status);
+            showFormCard();
+            return;
+          }
+
+          const data = await res.json();
+          console.log("Status received:", data); // Debug log
+
+          // If pending or approved, show status card
+          if (data.status === "pending") {
+            showStatusCard("pending");
+          } else if (data.status === "approved") {
+            showStatusCard("approved");
+          } else {
+            // If rejected, completed, or none - show form
+            showFormCard();
+          }
+        } catch (err) {
+          console.error("Error checking status:", err);
+          showFormCard();
+        }
+      }
+
+      function showFormCard() {
+        formCard.classList.remove("hidden");
+        statusCard.classList.add("hidden");
+      }
+
+      function showStatusCard(status) {
+        formCard.classList.add("hidden");
+        statusCard.classList.remove("hidden");
+
+        if (status === "pending") {
+          statusIcon.innerHTML = `
+            <svg class="w-8 h-8 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+          `;
+          statusIcon.className =
+            "mx-auto w-16 h-16 rounded-full bg-amber-100 flex items-center justify-center mb-4";
+          statusTitle.textContent = "Waiting for Approval";
+          statusMessage.textContent =
+            "Your outing request has been submitted. Please wait for warden approval.";
+        } else if (status === "approved") {
+          statusIcon.innerHTML = `
+            <svg class="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+          `;
+          statusIcon.className =
+            "mx-auto w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mb-4";
+          statusTitle.textContent = "Outing Approved!";
+          statusMessage.textContent =
+            "Your outing request has been approved. Click below to view your QR code.";
+        }
+      }
+
+      const profileBtn = document.getElementById("profileBtn");
+      const profileMenu = document.getElementById("profileMenu");
+
+      profileBtn.addEventListener("click", () => {
+        profileMenu.classList.toggle("hidden");
+      });
+
+      // Close dropdown when clicking outside
+      document.addEventListener("click", (e) => {
+        if (!profileBtn.contains(e.target) && !profileMenu.contains(e.target)) {
+          profileMenu.classList.add("hidden");
+        }
+      });
+
+      document
+        .getElementById("outingForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+
+          const outingCategory = document.getElementById("category").value;
+          const destination = document.getElementById("destination").value;
+          const outingTime = document.querySelector(
+            'input[name="timeSlot"]:checked',
+          ).value;
+
+          const res = await fetch("http://localhost:3000/api/outing/request", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: token,
+            },
+            body: JSON.stringify({
+              destination,
+              outingTime,
+              outingCategory,
+            }),
+          });
+
+          const data = await res.json();
+
+          if (!res.ok) {
+            alert(data.msg || "Request failed");
+            return;
+          }
+
+          // Show status card immediately after submission
+          showStatusCard("pending");
+        });
+
+      // Initialize page - check status immediately
+      checkStatus();
+    </script>
+  </body>
+</html>

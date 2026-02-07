@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Warden Dashboard - Avantika University</title>
+    <link rel="stylesheet" href="./src/output.css" />
+  </head>
+
+  <body class="min-h-screen bg-gray-50">
+    <!-- Sidebar -->
+    <div
+      class="hidden lg:block fixed inset-y-0 left-0 w-64 bg-white border-r border-gray-200"
+    >
+      <div class="p-6 border-b border-gray-200">
+        <div class="flex items-center gap-3">
+          <img src="./imgs/logo.png" class="w-12 h-12 rounded-lg" />
+          <div>
+            <div class="font-semibold text-gray-900">Avantika Unified</div>
+            <div class="text-xs text-gray-500">ADMIN - CODE</div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="p-4 space-y-1">
+        <a
+          href="warden-dashboard.html"
+          class="block px-4 py-2 rounded-lg bg-red-50 text-red-800 font-medium"
+        >
+          Dashboard
+        </a>
+        <a
+          href="outing-approval.html"
+          class="block px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-100"
+        >
+          Approvals
+        </a>
+        <a
+          href="history-outing.html"
+          class="block px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-100"
+        >
+          History
+        </a>
+      </nav>
+
+      <div class="p-4 border-t border-gray-200">
+        <button
+          onclick="logout()"
+          class="w-full px-4 py-2 text-left text-sm text-gray-600 hover:text-red-800"
+        >
+          Logout
+        </button>
+      </div>
+    </div>
+
+    <!-- Main -->
+    <div class="lg:ml-64 pb-24 lg:pb-8">
+      <!-- Header -->
+      <header
+        class="bg-white border-b border-gray-200 px-4 py-4 lg:px-8 lg:py-6"
+      >
+        <div class="flex items-center justify-between">
+          <!-- Left -->
+          <div>
+            <h1 class="text-xl font-semibold text-gray-900">
+              Warden Dashboard
+            </h1>
+            <p class="text-sm text-gray-600">Hostel monitoring & approvals</p>
+          </div>
+
+          <!-- Right: Profile -->
+          <div class="relative">
+            <button
+              id="profileBtn"
+              class="flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-gray-100"
+            >
+              <div
+                class="w-8 h-8 rounded-full bg-red-800 text-white flex items-center justify-center text-sm font-medium"
+              >
+                W
+              </div>
+              <span class="hidden sm:block text-sm text-gray-700">
+                Warden
+              </span>
+            </button>
+
+            <div
+              id="profileMenu"
+              class="hidden absolute right-0 mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-sm z-50"
+            >
+              <a
+                href="history-outing.html"
+                class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+              >
+                Outing History
+              </a>
+              <a
+                href="unified-complaints-warden.html"
+                class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+              >
+                Unified Complaints
+              </a>
+              <button
+                onclick="logout()"
+                class="w-full text-left px-4 py-2 text-sm text-red-700 hover:bg-red-50"
+              >
+                Logout
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Content -->
+      <main class="p-4 lg:p-8">
+        <div class="max-w-3xl mx-auto space-y-6">
+          <!-- Overview -->
+          <section class="bg-white border border-gray-200 rounded-lg p-4">
+            <h2 class="text-sm font-semibold text-gray-900 mb-3">Overview</h2>
+
+            <ul class="space-y-2 text-sm text-gray-700">
+              <li class="flex justify-between">
+                <span>Pending outing requests</span>
+                <span class="font-medium">12</span>
+              </li>
+              <li class="flex justify-between">
+                <span>Common complaints reported</span>
+                <span class="font-medium">4</span>
+              </li>
+              <li class="flex justify-between">
+                <span>Complaints resolved this week</span>
+                <span class="font-medium">18</span>
+              </li>
+            </ul>
+          </section>
+
+          <!-- Quick Actions -->
+          <section class="bg-white border border-gray-200 rounded-lg p-4">
+            <h2 class="text-sm font-semibold text-gray-900 mb-3">
+              Quick Actions
+            </h2>
+
+            <div class="space-y-2">
+              <a
+                href="outing-approval.html"
+                class="block px-4 py-2 border border-gray-200 rounded-lg hover:bg-gray-50 text-sm text-gray-700"
+              >
+                Review outing requests →
+              </a>
+
+              <a
+                href="unified-complaints.html"
+                class="block px-4 py-2 border border-gray-200 rounded-lg hover:bg-gray-50 text-sm text-gray-700"
+              >
+                View unified complaints →
+              </a>
+            </div>
+          </section>
+
+          <!-- Recent Activity -->
+          <section class="bg-white border border-gray-200 rounded-lg p-4">
+            <h2 class="text-sm font-semibold text-gray-900 mb-3">
+              Recent Activity
+            </h2>
+
+            <ul class="divide-y divide-gray-100 text-sm">
+              <li class="py-2 flex justify-between">
+                <span>Rahul Sharma – Outing approved</span>
+                <span class="text-gray-500">10 min ago</span>
+              </li>
+              <li class="py-2 flex justify-between">
+                <span>Priya Patel – Outing rejected</span>
+                <span class="text-gray-500">25 min ago</span>
+              </li>
+            </ul>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <!-- Mobile Nav -->
+    <div id="mobileNav"></div>
+
+    <!-- Scripts -->
+    <script src="js/components.js"></script>
+    <script>
+      loadMobileNav("warden", "warden-dashboard");
+
+      // Auth check
+      if (
+        !sessionStorage.getItem("userRole") ||
+        sessionStorage.getItem("userRole") !== "warden"
+      ) {
+        window.location.href = "index.html";
+      }
+
+      // Profile dropdown
+      const profileBtn = document.getElementById("profileBtn");
+      const profileMenu = document.getElementById("profileMenu");
+
+      profileBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        profileMenu.classList.toggle("hidden");
+      });
+
+      document.addEventListener("click", () => {
+        profileMenu.classList.add("hidden");
+      });
+
+      function logout() {
+        sessionStorage.clear();
+        window.location.href = "index.html";
+      }
+    </script>
+  </body>
+</html>

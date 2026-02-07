@@ -1,0 +1,15 @@
+<!doctype html>
+<html>
+  <body>
+    <button onclick="test()">Test</button>
+
+    <script>
+      function test() {
+        fetch("http://localhost:3000/")
+          .then((r) => r.text())
+          .then((d) => alert(d))
+          .catch((e) => alert(e));
+      }
+    </script>
+  </body>
+</html>

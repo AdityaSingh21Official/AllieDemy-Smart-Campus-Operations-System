@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Event Votes - Avantika University</title>
+    <link rel="stylesheet" href="./src/output.css" />
+  </head>
+
+  <body class="min-h-screen bg-gray-50">
+    <!-- Sidebar -->
+    <div
+      class="hidden lg:block fixed inset-y-0 left-0 w-64 bg-white border-r border-gray-200"
+    >
+      <div class="p-6 border-b border-gray-200">
+        <div class="flex items-center gap-3">
+          <img src="./imgs/logo.png" class="w-12 h-12 rounded-lg" />
+          <div>
+            <div class="font-semibold text-gray-900">Avantika Unified</div>
+            <div class="text-xs text-gray-500">Admin - Code</div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="p-4 space-y-1">
+        <a
+          href="management-dashboard.html"
+          class="block px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-100"
+        >
+          Dashboard
+        </a>
+        <a
+          href="complaint-handling.html"
+          class="block px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-100"
+        >
+          Complatints Handling
+        </a>
+        <a
+          href="create-event.html"
+          class="block px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-100"
+        >
+          Create Event
+        </a>
+        <a
+          href="event-votes.html"
+          class="block px-4 py-2 rounded-lg bg-red-50 text-red-800 font-medium"
+        >
+          Mange Votes
+        </a>
+      </nav>
+
+      <div class="p-4 border-t border-gray-200">
+        <button
+          onclick="logout()"
+          class="w-full px-4 py-2 text-left text-sm text-gray-600 hover:text-red-800"
+        >
+          Logout
+        </button>
+      </div>
+    </div>
+
+    <!-- Main -->
+    <div class="lg:ml-64 pb-24 lg:pb-8">
+      <!-- Header -->
+      <header class="bg-white border-b border-gray-200 px-4 py-4 lg:px-8">
+        <div class="flex items-center justify-between">
+          <div>
+            <h1 class="text-xl font-semibold text-gray-900">
+              Event Voting Analytics
+            </h1>
+            <p class="text-sm text-gray-600">
+              Track student votes and event engagement
+            </p>
+          </div>
+
+          <div class="relative">
+            <button
+              id="profileBtn"
+              class="flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-gray-100"
+            >
+              <div
+                class="w-8 h-8 rounded-full bg-red-800 text-white flex items-center justify-center text-sm font-medium"
+              >
+                M
+              </div>
+              <span class="hidden sm:block text-sm text-gray-700">
+                Management
+              </span>
+            </button>
+
+            <div
+              id="profileMenu"
+              class="hidden absolute right-0 mt-2 w-40 bg-white border border-gray-200 rounded-lg shadow-sm z-50"
+            >
+              <a
+                href="management-dashboard.html"
+                class="block px-4 py-2 text-sm hover:bg-gray-100"
+              >
+                Dashboard
+              </a>
+              <button
+                onclick="logout()"
+                class="w-full text-left px-4 py-2 text-sm text-red-700 hover:bg-red-50"
+              >
+                Logout
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Content -->
+      <main class="p-4 lg:p-8 space-y-6">
+        <!-- Summary -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div class="bg-white border border-gray-200 rounded-lg p-4">
+            <div class="text-sm text-gray-600">Total Events</div>
+            <div class="text-2xl font-semibold text-gray-900">3</div>
+          </div>
+          <div class="bg-white border border-gray-200 rounded-lg p-4">
+            <div class="text-sm text-gray-600">Total Votes</div>
+            <div class="text-2xl font-semibold text-gray-900">746</div>
+          </div>
+          <div class="bg-white border border-gray-200 rounded-lg p-4">
+            <div class="text-sm text-gray-600">Avg. Votes / Event</div>
+            <div class="text-2xl font-semibold text-gray-900">249</div>
+          </div>
+          <div class="bg-white border border-gray-200 rounded-lg p-4">
+            <div class="text-sm text-gray-600">Participation</div>
+            <div class="text-2xl font-semibold text-gray-900">62%</div>
+          </div>
+        </div>
+
+        <!-- Events Table -->
+        <div class="bg-white border border-gray-200 rounded-lg overflow-hidden">
+          <div class="px-6 py-4 border-b border-gray-200">
+            <h2 class="text-sm font-semibold text-gray-900">Events Overview</h2>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="bg-gray-50 border-b border-gray-200">
+                <tr>
+                  <th class="px-6 py-3 text-left">Event</th>
+                  <th class="px-6 py-3 text-left">Category</th>
+                  <th class="px-6 py-3 text-left">Date</th>
+                  <th class="px-6 py-3 text-left">Votes</th>
+                  <th class="px-6 py-3 text-left">Participation</th>
+                  <th class="px-6 py-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y">
+                <tr>
+                  <td class="px-6 py-3">
+                    <div class="font-medium">Sports Week</div>
+                    <div class="text-xs text-gray-500">Sports Complex</div>
+                  </td>
+                  <td class="px-6 py-3">Sports</td>
+                  <td class="px-6 py-3">Mar 1, 2026</td>
+                  <td class="px-6 py-3">312</td>
+                  <td class="px-6 py-3">78%</td>
+                  <td class="px-6 py-3 text-right">
+                    <button class="text-red-800 text-sm hover:underline">
+                      View
+                    </button>
+                  </td>
+                </tr>
+
+                <tr>
+                  <td class="px-6 py-3">
+                    <div class="font-medium">Tech Fest 2026</div>
+                    <div class="text-xs text-gray-500">Main Auditorium</div>
+                  </td>
+                  <td class="px-6 py-3">Technical</td>
+                  <td class="px-6 py-3">Feb 15, 2026</td>
+                  <td class="px-6 py-3">245</td>
+                  <td class="px-6 py-3">61%</td>
+                  <td class="px-6 py-3 text-right">
+                    <button class="text-red-800 text-sm hover:underline">
+                      View
+                    </button>
+                  </td>
+                </tr>
+
+                <tr>
+                  <td class="px-6 py-3">
+                    <div class="font-medium">Cultural Night</div>
+                    <div class="text-xs text-gray-500">Open Air Theatre</div>
+                  </td>
+                  <td class="px-6 py-3">Cultural</td>
+                  <td class="px-6 py-3">Feb 20, 2026</td>
+                  <td class="px-6 py-3">189</td>
+                  <td class="px-6 py-3">47%</td>
+                  <td class="px-6 py-3 text-right">
+                    <button class="text-red-800 text-sm hover:underline">
+                      View
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <div id="mobileNav"></div>
+
+    <script src="js/components.js"></script>
+    <script>
+      loadMobileNav("management", "event-votes");
+
+      const profileBtn = document.getElementById("profileBtn");
+      const profileMenu = document.getElementById("profileMenu");
+
+      profileBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        profileMenu.classList.toggle("hidden");
+      });
+
+      document.addEventListener("click", () => {
+        profileMenu.classList.add("hidden");
+      });
+
+      function logout() {
+        sessionStorage.clear();
+        window.location.href = "index.html";
+      }
+
+      if (
+        !sessionStorage.getItem("userRole") ||
+        sessionStorage.getItem("userRole") !== "management"
+      ) {
+        window.location.href = "index.html";
+      }
+    </script>
+  </body>
+</html>

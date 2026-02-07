@@ -1,0 +1,9 @@
+const express = require("express");
+const router = express.Router();
+const auth = require("../middleware/auth");
+const controller = require("../controllers/warden.controller");
+
+router.get("/outings", auth("warden"), controller.getPendingOutings);
+router.post("/decision", auth("warden"), controller.decideOuting);
+
+module.exports = router;

@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Complaint Handling - Avantika University</title>
+    <link rel="stylesheet" href="./src/output.css" />
+  </head>
+
+  <body class="min-h-screen bg-gray-50">
+    <div
+      class="hidden lg:block fixed inset-y-0 left-0 w-64 bg-white border-r border-gray-200"
+    >
+      <div class="p-6 border-b border-gray-200">
+        <div class="flex items-center gap-3">
+          <img src="./imgs/logo.png" class="w-12 h-12 rounded-lg" />
+          <div>
+            <div class="font-semibold text-gray-900">Avantika Unified</div>
+            <div class="text-xs text-gray-500">Admin - Code</div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="p-4 space-y-1">
+        <a
+          href="management-dashboard.html"
+          class="block px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-100"
+        >
+          Dashboard
+        </a>
+        <a
+          href="complaint-handling.html"
+          class="block px-4 py-2 rounded-lg bg-red-50 text-red-800 font-medium"
+        >
+          Complatints Handling
+        </a>
+        <a
+          href="create-event.html"
+          class="block px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-100"
+        >
+          Create Event
+        </a>
+        <a
+          href="event-votes.html"
+          class="block px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-100"
+        >
+          Mange Votes
+        </a>
+      </nav>
+
+      <div class="p-4 border-t border-gray-200">
+        <button
+          onclick="logout()"
+          class="w-full px-4 py-2 text-left text-sm text-gray-600 hover:text-red-800"
+        >
+          Logout
+        </button>
+      </div>
+    </div>
+
+    <div class="lg:ml-64 pb-24 lg:pb-8">
+      <!-- Header -->
+      <header class="bg-white border-b border-gray-200 px-4 py-4 lg:px-8">
+        <div class="flex items-center justify-between">
+          <!-- Left -->
+          <div class="flex items-center gap-4">
+            <a
+              href="management-dashboard.html"
+              class="lg:hidden p-2 -ml-2 text-gray-600 hover:text-red-800"
+            >
+              <svg
+                class="w-6 h-6"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M10 19l-7-7m0 0l7-7m-7 7h18"
+                />
+              </svg>
+            </a>
+
+            <div>
+              <h1 class="text-xl font-semibold text-gray-900">
+                Complaint Management
+              </h1>
+              <p class="text-sm text-gray-600">
+                Review and manage student complaints
+              </p>
+            </div>
+          </div>
+
+          <!-- Right -->
+          <div class="flex items-center gap-4">
+            <!-- Filter -->
+            <select
+              id="statusFilter"
+              class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-red-800"
+            >
+              <option value="all">All</option>
+              <option value="pending">Pending</option>
+              <option value="in-progress">In Progress</option>
+              <option value="resolved">Resolved</option>
+            </select>
+
+            <!-- Profile -->
+            <div class="relative">
+              <button
+                id="profileBtn"
+                class="flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-gray-100"
+              >
+                <div
+                  class="w-8 h-8 rounded-full bg-red-800 text-white flex items-center justify-center text-sm font-medium"
+                >
+                  M
+                </div>
+                <span class="hidden sm:block text-sm text-gray-700">
+                  Management
+                </span>
+              </button>
+
+              <div
+                id="profileMenu"
+                class="hidden absolute right-0 mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-sm z-50"
+              >
+                <a
+                  href="management-dashboard.html"
+                  class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                >
+                  Dashboard
+                </a>
+                <button
+                  onclick="logout()"
+                  class="w-full text-left px-4 py-2 text-sm text-red-700 hover:bg-red-50"
+                >
+                  Logout
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Content -->
+      <main class="p-4 lg:p-8">
+        <div class="max-w-6xl mx-auto space-y-4" id="complaintsContainer">
+          <!-- Complaint Card -->
+          <div
+            class="complaint-card bg-white border border-gray-200 rounded-lg p-5"
+            data-status="pending"
+          >
+            <div class="flex flex-col sm:flex-row sm:justify-between gap-4">
+              <div class="flex-1">
+                <div class="flex items-center gap-3 mb-2">
+                  <span class="text-xs font-mono text-gray-500">CMP-024</span>
+                  <span class="px-2 py-0.5 text-xs rounded bg-gray-100"
+                    >Low</span
+                  >
+                  <span
+                    class="status-badge px-3 py-0.5 text-xs rounded-full bg-yellow-100 text-yellow-800"
+                  >
+                    Pending
+                  </span>
+                </div>
+
+                <h3 class="font-medium text-gray-900">Hostel Facilities</h3>
+                <p class="text-sm text-gray-600">
+                  Water supply issue in Block A
+                </p>
+
+                <div class="flex gap-4 mt-2 text-xs text-gray-500">
+                  <span>Rahul Sharma</span>
+                  <span>Jan 23, 2026</span>
+                </div>
+              </div>
+
+              <div class="flex sm:flex-col gap-2">
+                <button
+                  onclick="updateStatus(this, 'CMP-024', 'in-progress')"
+                  class="px-4 py-2 text-sm border border-blue-300 text-blue-700 rounded-lg hover:bg-blue-50"
+                >
+                  In Progress
+                </button>
+                <button
+                  onclick="updateStatus(this, 'CMP-024', 'resolved')"
+                  class="px-4 py-2 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700"
+                >
+                  Resolved
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- More cards stay exactly as you already wrote -->
+        </div>
+      </main>
+    </div>
+
+    <div id="mobileNav"></div>
+
+    <script src="js/components.js"></script>
+    <script>
+      loadMobileNav("management", "complaint-handling");
+
+      // Profile dropdown
+      const profileBtn = document.getElementById("profileBtn");
+      const profileMenu = document.getElementById("profileMenu");
+
+      profileBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        profileMenu.classList.toggle("hidden");
+      });
+
+      document.addEventListener("click", () => {
+        profileMenu.classList.add("hidden");
+      });
+
+      // Filter logic
+      document.getElementById("statusFilter").addEventListener("change", () => {
+        const filter = statusFilter.value;
+        document.querySelectorAll(".complaint-card").forEach((card) => {
+          card.style.display =
+            filter === "all" || card.dataset.status === filter
+              ? "block"
+              : "none";
+        });
+      });
+
+      function logout() {
+        sessionStorage.clear();
+        window.location.href = "index.html";
+      }
+
+      if (
+        !sessionStorage.getItem("userRole") ||
+        sessionStorage.getItem("userRole") !== "management"
+      ) {
+        window.location.href = "index.html";
+      }
+    </script>
+  </body>
+</html>

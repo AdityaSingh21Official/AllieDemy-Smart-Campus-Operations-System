@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Unified Complaints - Avantika University</title>
+    <link rel="stylesheet" href="./src/output.css" />
+  </head>
+
+  <body class="min-h-screen bg-gray-50">
+    <div
+      class="hidden lg:block fixed inset-y-0 left-0 w-64 bg-white border-r border-gray-200"
+    >
+      <div class="p-6 border-b border-gray-200">
+        <div class="flex items-center gap-3">
+          <img src="./imgs/logo.png" class="w-12 h-12 rounded-lg" />
+          <div>
+            <div class="font-semibold text-gray-900">Avantika Unified</div>
+            <div class="text-xs text-gray-500">Student Portal</div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="p-4 space-y-1">
+        <a
+          href="student-dashboard.html"
+          class="block px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-100"
+        >
+          Home
+        </a>
+        <a
+          href="raise-complaint.html"
+          class="block px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-100"
+        >
+          Raise Complaint
+        </a>
+        <a
+          href="request-outing.html"
+          class="block px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-100"
+        >
+          Request Outing
+        </a>
+        <a
+          href="events.html"
+          class="block px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-100"
+        >
+          Events
+        </a>
+      </nav>
+
+      <div class="p-4 border-t border-gray-200">
+        <button
+          onclick="logout()"
+          class="w-full px-4 py-2 text-left text-sm text-gray-600 hover:text-red-800"
+        >
+          Logout
+        </button>
+      </div>
+    </div>
+
+    <div class="lg:ml-64 pb-24 lg:pb-8">
+      <!-- Header -->
+      <header
+        class="bg-white border-b border-gray-200 px-4 py-4 lg:px-8 lg:py-6"
+      >
+        <div class="flex items-center justify-between">
+          <!-- Left -->
+          <div class="flex items-center gap-4">
+            <a
+              href="student-dashboard.html"
+              class="lg:hidden p-2 -ml-2 text-gray-600 hover:text-red-800"
+            >
+              <svg
+                class="w-6 h-6"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M10 19l-7-7m0 0l7-7m-7 7h18"
+                />
+              </svg>
+            </a>
+
+            <div>
+              <h1 class="text-lg font-semibold text-gray-900">
+                Unified Complaints
+              </h1>
+              <p class="text-sm text-gray-600">
+                Common issues reported by students
+              </p>
+            </div>
+          </div>
+
+          <!-- Profile -->
+          <div class="relative">
+            <button
+              id="profileBtn"
+              class="flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-gray-100"
+            >
+              <div
+                class="w-8 h-8 rounded-full bg-red-800 text-white flex items-center justify-center text-sm font-medium"
+              >
+                S
+              </div>
+            </button>
+
+            <div
+              id="profileMenu"
+              class="hidden absolute right-0 mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-sm z-50"
+            >
+              <a
+                href="complaint-status.html"
+                class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+              >
+                Your Complaints
+              </a>
+              <a
+                href="outing-status.html"
+                class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+              >
+                Outing History
+              </a>
+              <button
+                onclick="logout()"
+                class="w-full text-left px-4 py-2 text-sm text-red-700 hover:bg-red-50"
+              >
+                Logout
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Content -->
+      <main class="p-4 lg:p-8">
+        <div class="max-w-3xl mx-auto space-y-4">
+          <!-- Complaint Group -->
+          <div class="bg-white border border-gray-200 rounded-lg p-4">
+            <div class="flex justify-between items-start">
+              <div>
+                <h3 class="font-medium text-gray-900">Water Supply Issue</h3>
+                <p class="text-sm text-gray-600 mt-1">
+                  Irregular water supply in Hostel A
+                </p>
+              </div>
+              <span
+                class="text-sm font-medium text-red-800 bg-red-50 px-3 py-1 rounded"
+              >
+                18 students
+              </span>
+            </div>
+
+            <div class="mt-3 text-xs text-gray-500">
+              Category: Hostel Facilities · Latest report: Jan 24, 2026
+            </div>
+          </div>
+
+          <!-- Complaint Group -->
+          <div class="bg-white border border-gray-200 rounded-lg p-4">
+            <div class="flex justify-between items-start">
+              <div>
+                <h3 class="font-medium text-gray-900">Mess Food Quality</h3>
+                <p class="text-sm text-gray-600 mt-1">
+                  Food quality has been inconsistent for the past week
+                </p>
+              </div>
+              <span
+                class="text-sm font-medium text-red-800 bg-red-50 px-3 py-1 rounded"
+              >
+                25 students
+              </span>
+            </div>
+
+            <div class="mt-3 text-xs text-gray-500">
+              Category: Food & Mess · Latest report: Jan 23, 2026
+            </div>
+          </div>
+
+          <!-- Complaint Group -->
+          <div class="bg-white border border-gray-200 rounded-lg p-4">
+            <div class="flex justify-between items-start">
+              <div>
+                <h3 class="font-medium text-gray-900">Wi-Fi Connectivity</h3>
+                <p class="text-sm text-gray-600 mt-1">
+                  Internet disconnects frequently in evening hours
+                </p>
+              </div>
+              <span
+                class="text-sm font-medium text-red-800 bg-red-50 px-3 py-1 rounded"
+              >
+                12 students
+              </span>
+            </div>
+
+            <div class="mt-3 text-xs text-gray-500">
+              Category: Network · Latest report: Jan 22, 2026
+            </div>
+          </div>
+
+          <!-- Empty State (keep for production) -->
+          <!--
+          <div class="text-center text-sm text-gray-500 py-12">
+            No common complaints found.
+          </div>
+          -->
+        </div>
+      </main>
+    </div>
+
+    <div id="mobileNav"></div>
+
+    <script src="js/components.js"></script>
+    <script>
+      loadMobileNav("student", "unified-complaints");
+
+      // Profile dropdown
+      const profileBtn = document.getElementById("profileBtn");
+      const profileMenu = document.getElementById("profileMenu");
+
+      profileBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        profileMenu.classList.toggle("hidden");
+      });
+
+      document.addEventListener("click", () => {
+        profileMenu.classList.add("hidden");
+      });
+
+      function logout() {
+        sessionStorage.clear();
+        window.location.href = "index.html";
+      }
+
+      if (!sessionStorage.getItem("userRole")) {
+        window.location.href = "index.html";
+      }
+    </script>
+  </body>
+</html>

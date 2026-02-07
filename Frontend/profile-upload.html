@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Profile Verification | Unified Campus Life</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="./src/output.css" />
+  </head>
+
+  <body class="bg-slate-100 min-h-screen flex items-center justify-center">
+    <div class="w-full max-w-md bg-white rounded-xl shadow-lg p-6">
+      <!-- Header -->
+      <h1 class="text-xl font-semibold text-slate-800 text-center">
+        Profile Photo Verification
+      </h1>
+      <p class="text-sm text-slate-500 text-center mt-1">Unified Campus Life</p>
+
+      <!-- Disclaimer -->
+      <div
+        class="mt-4 bg-yellow-50 border border-yellow-300 rounded-lg p-3 text-sm text-yellow-800"
+      >
+        <p class="font-medium mb-1">Important Guidelines</p>
+        <ul class="list-disc list-inside space-y-1">
+          <li>Upload a <b>clear, front-facing</b> photo of yourself</li>
+          <li>Face must be <b>well-lit</b> and clearly visible</li>
+          <li>No masks, caps, sunglasses, or filters</li>
+          <li>This photo is used for <b>outing verification</b></li>
+          <li class="font-semibold text-red-600">
+            You can upload only ONCE. Changes require IT department approval.
+          </li>
+        </ul>
+      </div>
+
+      <!-- Upload Area -->
+      <div class="mt-6">
+        <label
+          for="profilePic"
+          class="flex flex-col items-center justify-center w-full h-44 border-2 border-dashed border-slate-300 rounded-lg cursor-pointer bg-slate-50 hover:bg-slate-100 transition"
+        >
+          <div class="flex flex-col items-center justify-center">
+            <svg
+              class="w-10 h-10 text-slate-400 mb-2"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M7 16V4a1 1 0 011-1h8a1 1 0 011 1v12M5 20h14a1 1 0 001-1v-1H4v1a1 1 0 001 1z"
+              />
+            </svg>
+            <p class="text-sm text-slate-600">Click to upload profile photo</p>
+            <p class="text-xs text-slate-400 mt-1">JPG / PNG • Max 2MB</p>
+          </div>
+          <input id="profilePic" type="file" accept="image/*" class="hidden" />
+        </label>
+      </div>
+
+      <!-- Preview -->
+      <div id="previewContainer" class="mt-4 hidden text-center">
+        <p class="text-sm text-slate-600 mb-2">Preview</p>
+        <img
+          id="previewImage"
+          class="mx-auto w-32 h-32 rounded-full object-cover border"
+          alt="Profile Preview"
+        />
+      </div>
+
+      <!-- Submit -->
+      <button
+        class="mt-6 w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-lg font-medium transition disabled:opacity-50"
+        disabled
+        id="submitBtn"
+      >
+        Confirm & Save Photo
+      </button>
+
+      <!-- Footer Note -->
+      <p class="mt-4 text-xs text-slate-400 text-center">
+        This step is mandatory for using the outing system.
+      </p>
+    </div>
+
+    <!-- Minimal client-side UX logic -->
+    <script>
+      const input = document.getElementById("profilePic");
+      const previewContainer = document.getElementById("previewContainer");
+      const previewImage = document.getElementById("previewImage");
+      const submitBtn = document.getElementById("submitBtn");
+
+      input.addEventListener("change", () => {
+        const file = input.files[0];
+        if (!file) return;
+
+        if (!file.type.startsWith("image/")) {
+          alert("Please upload a valid image file.");
+          input.value = "";
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = () => {
+          previewImage.src = reader.result;
+          previewContainer.classList.remove("hidden");
+          submitBtn.disabled = false;
+        };
+        reader.readAsDataURL(file);
+      });
+    </script>
+  </body>
+</html>

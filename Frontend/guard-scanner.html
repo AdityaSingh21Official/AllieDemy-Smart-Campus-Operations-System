@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Gate Verification - Guard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="./src/output.css" />
+
+    <!-- QR scanning library -->
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+  </head>
+
+  <body class="min-h-screen bg-gray-100 flex items-center justify-center">
+    <div class="bg-white rounded-xl shadow-md p-6 w-full max-w-md text-center">
+      <h1 class="text-xl font-semibold mb-2">Gate Verification</h1>
+      <p class="text-sm text-gray-600 mb-4">
+        Scan student QR to allow exit / entry
+      </p>
+
+      <video id="video" class="w-full rounded border mb-4"></video>
+      <canvas id="canvas" class="hidden"></canvas>
+
+      <p id="status" class="text-sm text-gray-500">Waiting for QR scan...</p>
+
+      <div
+        id="result"
+        class="hidden mt-4 text-left bg-gray-50 border rounded-lg p-3"
+      >
+        <div class="flex gap-3 items-center">
+          <img id="studentImg" class="w-16 h-16 rounded object-cover border" />
+          <div>
+            <p class="font-medium" id="studentName"></p>
+            <p class="text-sm text-gray-600" id="studentId"></p>
+          </div>
+        </div>
+        <p
+          class="mt-2 text-sm font-semibold text-green-700"
+          id="directionText"
+        ></p>
+      </div>
+    </div>
+
+    <!-- SCRIPT -->
+    <script>
+      const video = document.getElementById("video");
+      const canvas = document.getElementById("canvas");
+      const ctx = canvas.getContext("2d");
+
+      const statusText = document.getElementById("status");
+      const resultBox = document.getElementById("result");
+
+      const studentImg = document.getElementById("studentImg");
+      const studentName = document.getElementById("studentName");
+      const studentId = document.getElementById("studentId");
+      const directionText = document.getElementById("directionText");
+
+      let scanning = true;
+
+      // Start camera
+      navigator.mediaDevices
+        .getUserMedia({ video: { facingMode: "environment" } })
+        .then((stream) => {
+          video.srcObject = stream;
+          video.setAttribute("playsinline", true);
+          video.play();
+          requestAnimationFrame(scanLoop);
+        })
+        .catch(() => {
+          statusText.textContent = "Camera access denied";
+        });
+
+      async function scanLoop() {
+        if (!scanning) return;
+
+        if (video.readyState === video.HAVE_ENOUGH_DATA) {
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const qr = jsQR(imageData.data, imageData.width, imageData.height);
+
+          if (qr) {
+            scanning = false;
+            statusText.textContent = "Verifying QR...";
+
+            verifyQR(qr.data);
+            return;
+          }
+        }
+
+        requestAnimationFrame(scanLoop);
+      }
+
+      async function verifyQR(token) {
+        try {
+          const res = await fetch("http://localhost:3000/api/qr/verify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ token }),
+          });
+
+          const data = await res.json();
+
+          if (!res.ok) {
+            statusText.textContent = data.msg || "Invalid QR";
+            scanning = true;
+            requestAnimationFrame(scanLoop);
+            return;
+          }
+
+          studentImg.src =
+            "http://localhost:3000/" + data.student.profile_image;
+          studentName.textContent = data.student.Sname;
+          studentId.textContent = "Student ID: " + data.student.sid;
+
+          directionText.textContent =
+            data.direction === "OUT" ? "EXIT ALLOWED" : "ENTRY RECORDED";
+
+          resultBox.classList.remove("hidden");
+          statusText.textContent = "Verification successful";
+        } catch {
+          statusText.textContent = "Server error";
+        }
+      }
+    </script>
+  </body>
+</html>
