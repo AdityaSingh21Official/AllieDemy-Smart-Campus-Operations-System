@@ -3,9 +3,6 @@ const pool = require("../db");
 /**
  * Get all pending outing requests
  */
-/**
- * Get all pending outing requests
- */
 exports.getPendingOutings = async (req, res) => {
   try {
     const [rows] = await pool.query(`
@@ -20,18 +17,18 @@ exports.getPendingOutings = async (req, res) => {
         s.SoffEmail
       FROM outing o
       JOIN student s ON o.sid = s.sid
-      WHERE (o.status = 'pending')
+      WHERE o.status = 'PENDING'
     `);
 
     res.json(rows);
   } catch (err) {
+    console.error(err);
     res.status(500).json({ error: err.message });
   }
 };
 
 /**
  * Approve or reject outing
- * decision = 'approved' | 'rejected'
  */
 exports.decideOuting = async (req, res) => {
   const { oid, decision } = req.body;
@@ -42,11 +39,13 @@ exports.decideOuting = async (req, res) => {
       return res.status(400).json({ msg: "Missing data" });
     }
 
-    if (!["approved", "rejected"].includes(decision.toLowerCase())) {
+    const finalDecision = decision.toUpperCase();
+
+    if (!["APPROVED", "REJECTED"].includes(finalDecision)) {
       return res.status(400).json({ msg: "Invalid decision" });
     }
 
-    // Check outing category first
+    // Check outing category
     const [outings] = await pool.query(
       `SELECT OutingCategory FROM outing WHERE Oid = ?`,
       [oid],
@@ -58,24 +57,59 @@ exports.decideOuting = async (req, res) => {
 
     const category = outings[0].OutingCategory.toLowerCase();
 
-    // Update the status column in the outing table
+    // Update main outing table
     await pool.query(`UPDATE outing SET status = ? WHERE Oid = ?`, [
-      decision.toLowerCase(),
+      finalDecision,
       oid,
     ]);
 
-    // Only insert into self_outing if category is 'self'
+    // Handle self outing table
     if (category === "self") {
       await pool.query(
-        `INSERT INTO self_outing (oid, transportType, return_time, approval_status, wid)
+        `INSERT INTO self_outing 
+         (oid, transportType, return_time, approval_status, wid)
          VALUES (?, 'NA', '00:00:00', ?, ?)`,
-        [oid, decision.toLowerCase(), wid],
+        [oid, finalDecision, wid],
       );
     }
-    // TODO: Add handling for other categories (group, etc.) when tables are ready
 
-    res.json({ msg: `Outing ${decision}` });
+    // (Future) handle college outing here if needed
+
+    res.json({ msg: `Outing ${finalDecision}` });
   } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: err.message });
+  }
+};
+
+/**
+ * Get approved outings history (Self + College)
+ */
+exports.getApprovedOutingsHistory = async (req, res) => {
+  try {
+    const [rows] = await pool.query(`
+      SELECT 
+        o.Oid,
+        o.destination,
+        o.OutingTime,
+        o.OutingCategory,
+        o.outingDate,
+        s.sid,
+        s.Sname,
+        s.SoffEmail,
+        so.exit_time,
+        so.entry_time,
+        so.approval_status
+      FROM outing o
+      JOIN student s ON o.sid = s.sid
+      LEFT JOIN self_outing so ON o.Oid = so.oid
+      WHERE o.status = 'APPROVED'
+      ORDER BY o.outingDate DESC, o.Oid DESC
+    `);
+
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
     res.status(500).json({ error: err.message });
   }
 };

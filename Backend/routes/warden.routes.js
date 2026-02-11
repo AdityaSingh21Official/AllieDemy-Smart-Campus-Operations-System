@@ -6,4 +6,10 @@ const controller = require("../controllers/warden.controller");
 router.get("/outings", auth("warden"), controller.getPendingOutings);
 router.post("/decision", auth("warden"), controller.decideOuting);
 
+router.get(
+  "/approved-history",
+  auth("warden"),
+  controller.getApprovedOutingsHistory,
+);
+
 module.exports = router;

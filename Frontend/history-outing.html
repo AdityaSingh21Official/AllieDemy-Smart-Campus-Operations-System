@@ -114,34 +114,55 @@
           <!-- Filters -->
           <section class="bg-white border border-gray-200 rounded-lg p-4">
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4 text-sm">
-              <input
-                type="date"
-                class="w-full px-3 py-2 border border-gray-300 rounded-lg"
-              />
+              <div class="relative">
+                <input
+                  id="dateFilter"
+                  type="date"
+                  class="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                />
+              </div>
 
               <select
+                id="typeFilter"
                 class="w-full px-3 py-2 border border-gray-300 rounded-lg"
               >
-                <option value="">Outing Type</option>
+                <option value="">All Types</option>
                 <option value="self">Self</option>
                 <option value="college">College</option>
               </select>
 
               <select
+                id="timeSlotFilter"
                 class="w-full px-3 py-2 border border-gray-300 rounded-lg"
               >
-                <option value="">Time Slot</option>
+                <option value="">All Time Slots</option>
                 <option value="day">Day</option>
                 <option value="night">Night</option>
               </select>
 
               <input
+                id="nameFilter"
                 type="text"
-                placeholder="Search student name"
+                placeholder="Search student Name or ID "
                 class="w-full px-3 py-2 border border-gray-300 rounded-lg"
               />
             </div>
+
+            <!-- Clear Filters Button -->
+            <div class="mt-4">
+              <button
+                id="clearFiltersBtn"
+                class="px-4 py-2 text-sm bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg"
+              >
+                Clear Filters
+              </button>
+            </div>
           </section>
+
+          <!-- Results Info -->
+          <div class="flex justify-between items-center text-sm text-gray-600">
+            <span id="resultsCount">Loading...</span>
+          </div>
 
           <!-- Results Table -->
           <section
@@ -156,33 +177,12 @@
                   <th class="px-4 py-3 text-left">Date</th>
                   <th class="px-4 py-3 text-left">Time</th>
                   <th class="px-4 py-3 text-left">Destination</th>
+                  <th class="px-4 py-3 text-left">Exit Time</th>
+                  <th class="px-4 py-3 text-left">Entry Time</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-gray-100">
-                <tr>
-                  <td class="px-4 py-3">Rahul Sharma</td>
-                  <td class="px-4 py-3 text-gray-500">STU-2023-001</td>
-                  <td class="px-4 py-3">Self</td>
-                  <td class="px-4 py-3">26 Jan 2026</td>
-                  <td class="px-4 py-3">Day</td>
-                  <td class="px-4 py-3">City Center</td>
-                </tr>
-                <tr>
-                  <td class="px-4 py-3">Priya Patel</td>
-                  <td class="px-4 py-3 text-gray-500">STU-2023-014</td>
-                  <td class="px-4 py-3">College</td>
-                  <td class="px-4 py-3">25 Jan 2026</td>
-                  <td class="px-4 py-3">Day</td>
-                  <td class="px-4 py-3">Industrial Visit</td>
-                </tr>
-                <tr>
-                  <td class="px-4 py-3">Amit Verma</td>
-                  <td class="px-4 py-3 text-gray-500">STU-2022-087</td>
-                  <td class="px-4 py-3">Self</td>
-                  <td class="px-4 py-3">24 Jan 2026</td>
-                  <td class="px-4 py-3">Night</td>
-                  <td class="px-4 py-3">Home Visit</td>
-                </tr>
+              <tbody id="historyTableBody" class="divide-y divide-gray-100">
+                <!-- Data will be loaded here -->
               </tbody>
             </table>
           </section>
@@ -219,6 +219,183 @@
       ) {
         window.location.href = "index.html";
       }
+
+      // Store all outings data
+      let allOutings = [];
+
+      // Get filter elements
+      const dateFilter = document.getElementById("dateFilter");
+      const typeFilter = document.getElementById("typeFilter");
+      const timeSlotFilter = document.getElementById("timeSlotFilter");
+      const nameFilter = document.getElementById("nameFilter");
+      const clearFiltersBtn = document.getElementById("clearFiltersBtn");
+      const datePlaceholder = document.getElementById("datePlaceholder");
+
+      // Handle date placeholder visibility
+      function updateDatePlaceholder() {
+        if (dateFilter.value) {
+          datePlaceholder.style.display = "none";
+        } else {
+          datePlaceholder.style.display = "block";
+        }
+      }
+
+      dateFilter.addEventListener("focus", () => {
+        datePlaceholder.style.display = "none";
+      });
+
+      dateFilter.addEventListener("blur", updateDatePlaceholder);
+      dateFilter.addEventListener("change", () => {
+        updateDatePlaceholder();
+        applyFilters();
+      });
+
+      // Add event listeners to filters
+      typeFilter.addEventListener("change", applyFilters);
+      timeSlotFilter.addEventListener("change", applyFilters);
+      nameFilter.addEventListener("input", applyFilters);
+      clearFiltersBtn.addEventListener("click", clearFilters);
+
+      // Clear all filters
+      function clearFilters() {
+        dateFilter.value = "";
+        typeFilter.value = "";
+        timeSlotFilter.value = "";
+        nameFilter.value = "";
+        updateDatePlaceholder();
+        applyFilters();
+      }
+
+      // Apply all filters
+      function applyFilters() {
+        let filteredOutings = [...allOutings];
+
+        // Filter by date
+        if (dateFilter.value) {
+          const selectedDate = dateFilter.value; // Format: YYYY-MM-DD
+          filteredOutings = filteredOutings.filter((outing) => {
+            // Get the date part from MySQL datetime
+            const outingDateStr = outing.outingDate.split("T")[0];
+            return outingDateStr === selectedDate;
+          });
+        }
+
+        // Filter by type
+        if (typeFilter.value) {
+          filteredOutings = filteredOutings.filter(
+            (outing) =>
+              outing.OutingCategory.toLowerCase() ===
+              typeFilter.value.toLowerCase(),
+          );
+        }
+
+        // Filter by time slot
+        if (timeSlotFilter.value) {
+          filteredOutings = filteredOutings.filter(
+            (outing) =>
+              outing.OutingTime.toLowerCase() ===
+              timeSlotFilter.value.toLowerCase(),
+          );
+        }
+
+        // Filter by student name
+        if (nameFilter.value.trim()) {
+          const searchTerm = nameFilter.value.toLowerCase().trim();
+          filteredOutings = filteredOutings.filter(
+            (outing) =>
+              outing.Sname.toLowerCase().includes(searchTerm) ||
+              outing.sid.toString().includes(searchTerm),
+          );
+        }
+
+        displayOutings(filteredOutings);
+        updateResultsCount(filteredOutings.length, allOutings.length);
+      }
+
+      // Update results count
+      function updateResultsCount(filtered, total) {
+        const resultsCount = document.getElementById("resultsCount");
+        if (filtered === total) {
+          resultsCount.textContent = `Showing all ${total} outing${total !== 1 ? "s" : ""}`;
+        } else {
+          resultsCount.textContent = `Showing ${filtered} of ${total} outing${total !== 1 ? "s" : ""}`;
+        }
+      }
+
+      // Display outings in table
+      function displayOutings(outings) {
+        const tbody = document.getElementById("historyTableBody");
+
+        if (outings.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="8" class="px-4 py-8 text-center text-gray-500">
+                No outings found matching the filters
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        tbody.innerHTML = outings
+          .map(
+            (outing) => `
+          <tr>
+            <td class="px-4 py-3">${outing.Sname}</td>
+            <td class="px-4 py-3 text-gray-500">${outing.sid}</td>
+            <td class="px-4 py-3">${outing.OutingCategory}</td>
+            <td class="px-4 py-3">${new Date(outing.outingDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</td>
+            <td class="px-4 py-3">${outing.OutingTime}</td>
+            <td class="px-4 py-3">${outing.destination}</td>
+            <td class="px-4 py-3 text-gray-600">
+              ${outing.exit_time || "N/A"}
+            </td>
+            <td class="px-4 py-3 text-gray-600">
+              ${outing.entry_time || "N/A"}
+            </td>
+          </tr>
+        `,
+          )
+          .join("");
+      }
+
+      // Fetch and display approved outings history
+      async function loadHistory() {
+        const token = sessionStorage.getItem("token");
+
+        try {
+          const response = await fetch(
+            "http://localhost:3000/api/warden/approved-history",
+            {
+              headers: { Authorization: token },
+            },
+          );
+
+          if (!response.ok) {
+            throw new Error("Failed to fetch history");
+          }
+
+          const data = await response.json();
+          allOutings = data;
+
+          displayOutings(allOutings);
+          updateResultsCount(allOutings.length, allOutings.length);
+        } catch (error) {
+          console.error("Error loading history:", error);
+          document.getElementById("historyTableBody").innerHTML = `
+            <tr>
+              <td colspan="8" class="px-4 py-8 text-center text-red-500">
+                Error loading history. Please try again.
+              </td>
+            </tr>
+          `;
+          document.getElementById("resultsCount").textContent =
+            "Error loading data";
+        }
+      }
+
+      // Load history on page load
+      loadHistory();
     </script>
   </body>
 </html>

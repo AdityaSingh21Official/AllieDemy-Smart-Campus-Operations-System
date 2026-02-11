@@ -114,8 +114,51 @@
       </header>
 
       <!-- Content -->
+      <!-- Content -->
       <main class="p-4 lg:p-8">
-        <div class="max-w-3xl mx-auto space-y-6">
+        <div class="max-w-4xl mx-auto space-y-6">
+          <!-- Filter Tabs -->
+          <div class="flex gap-2 border-b border-gray-200">
+            <button
+              id="filterAll"
+              onclick="setFilter('all')"
+              class="px-4 py-2 text-sm font-medium border-b-2 border-red-800 text-red-800"
+            >
+              All (<span id="countAll">0</span>)
+            </button>
+            <button
+              id="filterSelf"
+              onclick="setFilter('self')"
+              class="px-4 py-2 text-sm font-medium border-b-2 border-transparent text-gray-600 hover:text-gray-900"
+            >
+              Self (<span id="countSelf">0</span>)
+            </button>
+            <button
+              id="filterCollege"
+              onclick="setFilter('college')"
+              class="px-4 py-2 text-sm font-medium border-b-2 border-transparent text-gray-600 hover:text-gray-900"
+            >
+              College (<span id="countCollege">0</span>)
+            </button>
+          </div>
+
+          <!-- Bulk Action Buttons -->
+          <div id="bulkActions" class="hidden flex gap-3">
+            <button
+              onclick="bulkDecision('approved')"
+              class="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700"
+            >
+              Approve All
+            </button>
+            <button
+              onclick="bulkDecision('rejected')"
+              class="px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700"
+            >
+              Reject All
+            </button>
+          </div>
+
+          <!-- Requests Container -->
           <div id="requestsContainer" class="space-y-4"></div>
         </div>
       </main>
@@ -153,58 +196,121 @@
         window.location.href = "index.html";
       }
 
+      // Global variables
+      let allOutings = [];
+      let currentFilter = "all";
+
+      // Set filter and update UI
+      function setFilter(filter) {
+        currentFilter = filter;
+
+        // Update tab styles
+        ["filterAll", "filterSelf", "filterCollege"].forEach((id) => {
+          const btn = document.getElementById(id);
+          if (
+            id ===
+              "filter" + filter.charAt(0).toUpperCase() + filter.slice(1) ||
+            (filter === "all" && id === "filterAll")
+          ) {
+            btn.className =
+              "px-4 py-2 text-sm font-medium border-b-2 border-red-800 text-red-800";
+          } else {
+            btn.className =
+              "px-4 py-2 text-sm font-medium border-b-2 border-transparent text-gray-600 hover:text-gray-900";
+          }
+        });
+
+        renderOutings();
+      }
+
+      // Load outings from API
       async function loadOutings() {
         const res = await fetch("http://localhost:3000/api/warden/outings", {
           headers: { Authorization: token },
         });
 
-        const outings = await res.json();
+        allOutings = await res.json();
+
+        // Update counts
+        const selfCount = allOutings.filter(
+          (o) => o.OutingCategory.toLowerCase() === "self",
+        ).length;
+        const collegeCount = allOutings.filter(
+          (o) => o.OutingCategory.toLowerCase() === "college",
+        ).length;
+
+        document.getElementById("countAll").textContent = allOutings.length;
+        document.getElementById("countSelf").textContent = selfCount;
+        document.getElementById("countCollege").textContent = collegeCount;
+        document.getElementById("pendingCount").textContent = allOutings.length;
+
+        renderOutings();
+      }
+
+      // Render outings based on current filter
+      function renderOutings() {
         const container = document.getElementById("requestsContainer");
+        const bulkActions = document.getElementById("bulkActions");
+
+        // Filter outings
+        let filteredOutings = allOutings;
+        if (currentFilter !== "all") {
+          filteredOutings = allOutings.filter(
+            (o) => o.OutingCategory.toLowerCase() === currentFilter,
+          );
+        }
+
         container.innerHTML = "";
 
-        document.getElementById("pendingCount").textContent = outings.length;
+        // Show/hide bulk actions
+        if (filteredOutings.length > 0) {
+          bulkActions.classList.remove("hidden");
+        } else {
+          bulkActions.classList.add("hidden");
+        }
 
-        if (outings.length === 0) {
+        if (filteredOutings.length === 0) {
           container.innerHTML = `
-            <div class="bg-white border border-gray-200 rounded-lg p-8 text-center">
-              <p class="text-gray-600">No pending outing requests</p>
-            </div>`;
+        <div class="bg-white border border-gray-200 rounded-lg p-8 text-center">
+          <p class="text-gray-600">No pending outing requests in this category</p>
+        </div>`;
           return;
         }
 
-        outings.forEach((o) => {
+        filteredOutings.forEach((o) => {
           container.innerHTML += `
-            <div class="bg-white border border-gray-200 rounded-lg">
-              <div class="p-4 border-b border-gray-200 flex justify-between">
-                <div>
-                  <div class="font-medium text-gray-900">${o.Sname}</div>
-                  <div class="text-sm text-gray-600">Student ID: ${o.sid}</div>
-                </div>
-                <span class="text-sm text-gray-600">${o.outingDate} · ${o.OutingTime}</span>
-              </div>
-
-              <div class="p-4 text-sm text-gray-700 grid grid-cols-1 md:grid-cols-2 gap-2">
-                <div><span class="font-medium">Destination:</span> ${o.destination}</div>
-                <div><span class="font-medium">Category:</span> ${o.OutingCategory}</div>
-              </div>
-
-              <div class="p-4 flex gap-3 border-t border-gray-200">
-                <button
-                  onclick="decide(${o.Oid}, 'rejected')"
-                  class="flex-1 border border-red-300 text-red-700 py-2 rounded-lg text-sm font-medium hover:bg-red-50">
-                  Reject
-                </button>
-                <button
-                  onclick="decide(${o.Oid}, 'approved')"
-                  class="flex-1 bg-green-600 text-white py-2 rounded-lg text-sm font-medium hover:bg-green-700">
-                  Approve
-                </button>
-              </div>
+        <div class="bg-white border border-gray-200 rounded-lg">
+          <div class="p-4 border-b border-gray-200 flex justify-between">
+            <div>
+              <div class="font-medium text-gray-900">${o.Sname}</div>
+              <div class="text-sm text-gray-600">Student ID: ${o.sid}</div>
             </div>
-          `;
+            <span class="text-sm text-gray-600">${o.outingDate} · ${o.OutingTime}</span>
+          </div>
+
+          <div class="p-4 text-sm text-gray-700 grid grid-cols-1 md:grid-cols-2 gap-2">
+            <div><span class="font-medium">Destination:</span> ${o.destination}</div>
+            <div><span class="font-medium">Category:</span> <span class="inline-flex items-center px-2 py-1 rounded text-xs font-medium ${o.OutingCategory.toLowerCase() === "self" ? "bg-blue-100 text-blue-800" : "bg-purple-100 text-purple-800"}">${o.OutingCategory}</span></div>
+          </div>
+
+          <div class="p-4 flex gap-3 border-t border-gray-200">
+            <button
+              onclick="decide(${o.Oid}, 'rejected')"
+              class="flex-1 border border-red-300 text-red-700 py-2 rounded-lg text-sm font-medium hover:bg-red-50">
+              Reject
+            </button>
+            <button
+              onclick="decide(${o.Oid}, 'approved')"
+              class="flex-1 bg-green-600 text-white py-2 rounded-lg text-sm font-medium hover:bg-green-700">
+              Approve
+            </button>
+          </div>
+        </div>
+      `;
         });
       }
 
+      // Single decision
       async function decide(oid, decision) {
         const res = await fetch("http://localhost:3000/api/warden/decision", {
           method: "POST",
@@ -216,13 +322,46 @@
         });
 
         if (res.ok) {
-          loadOutings(); // Only reload if the decision was successfully saved
+          loadOutings();
         } else {
           const error = await res.json();
           alert("Error: " + (error.msg || "Failed to process decision"));
         }
       }
 
+      // Bulk decision
+      async function bulkDecision(decision) {
+        // Filter outings based on current filter
+        let outingsToDecide = allOutings;
+        if (currentFilter !== "all") {
+          outingsToDecide = allOutings.filter(
+            (o) => o.OutingCategory.toLowerCase() === currentFilter,
+          );
+        }
+
+        if (outingsToDecide.length === 0) {
+          alert("No outings to process");
+          return;
+        }
+
+        const action = decision === "approved" ? "approve" : "reject";
+        const confirmMsg = `Are you sure you want to ${action} all ${outingsToDecide.length} outing(s) in ${currentFilter === "all" ? "all categories" : currentFilter + " category"}?`;
+
+        if (!confirm(confirmMsg)) {
+          return;
+        }
+
+        // Process all decisions
+        for (const outing of outingsToDecide) {
+          await decide(outing.Oid, decision);
+        }
+
+        alert(
+          `All ${outingsToDecide.length} outing(s) ${decision === "approved" ? "approved" : "rejected"} successfully!`,
+        );
+      }
+
+      // Initialize
       loadOutings();
     </script>
   </body>
