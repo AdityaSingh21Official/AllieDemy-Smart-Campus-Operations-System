@@ -16,56 +16,62 @@ exports.requestOuting = async (req, res) => {
       return res.status(400).json({ msg: "Missing required fields" });
     }
 
-    // AUTO-EXPIRE previous day's unfinished outings
+    const category = outingCategory.toLowerCase();
+
+    // AUTO-REJECT previous day's pending outings
     await pool.query(
-      `UPDATE self_outing so
-   JOIN outing o ON so.oid = o.Oid
-   SET so.entry_time = '23:59:59'
-   WHERE o.sid = ?
-     AND so.approval_status = 'approved'
-     AND so.entry_time IS NULL
-     AND o.outingDate < CURDATE()`,
-      [sid],
+      `UPDATE outing
+   SET status = 'rejected'
+   WHERE status = 'pending'
+     AND outingDate < CURDATE()`,
     );
 
-    // RULE 1: check if student already has an active outing
-    // BLOCK if student already has a pending or active outing
+    // AUTO-EXPIRE previous day's unfinished outings (only for self category)
+    if (category === "self") {
+      await pool.query(
+        `UPDATE self_outing so
+     JOIN outing o ON so.oid = o.Oid
+     SET so.entry_time = '23:59:59'
+     WHERE o.sid = ?
+       AND so.approval_status = 'approved'
+       AND so.entry_time IS NULL
+       AND o.outingDate < CURDATE()`,
+        [sid],
+      );
+    }
+
+    // RULE 1: check if student already has an active outing (for ALL categories)
     const [openRequests] = await pool.query(
-      `SELECT o.Oid
+      `SELECT o.Oid, o.status, o.OutingCategory
    FROM outing o
-   LEFT JOIN self_outing so ON so.oid = o.Oid
    WHERE o.sid = ?
-     AND (
-       so.approval_status = 'pending'
-       OR (
-         so.approval_status = 'approved'
-         AND so.entry_time IS NULL
-       )
-     )`,
+     AND o.outingDate = CURDATE()
+     AND o.status IN ('pending', 'approved')`,
       [sid],
     );
 
     if (openRequests.length > 0) {
+      const currentRequest = openRequests[0];
+      const isPending = currentRequest.status === "pending";
+
       return res.status(400).json({
-        msg: "You already have an active or pending outing request",
+        msg: isPending
+          ? "Outing request pending. Please wait for warden approval."
+          : "Outing is already active for today.",
       });
     }
+    // TODO: Add validation for other categories when tables are ready
 
     // RULE 2: force outing date to TODAY (server-side)
     const outingDate = new Date().toISOString().slice(0, 10);
 
     // insert outing request
+    // insert outing request with status set to 'pending'
     await pool.query(
       `INSERT INTO outing
-       (destination, OutingTime, OutingCategory, outingDate, sid)
-       VALUES (?, ?, ?, ?, ?)`,
-      [
-        destination,
-        outingTime.toLowerCase(),
-        outingCategory.toLowerCase(),
-        outingDate,
-        sid,
-      ],
+   (destination, OutingTime, OutingCategory, outingDate, sid, status)
+   VALUES (?, ?, ?, ?, ?, 'pending')`,
+      [destination, outingTime.toLowerCase(), category, outingDate, sid],
     );
 
     res.json({ msg: "Outing request submitted successfully" });
@@ -75,7 +81,7 @@ exports.requestOuting = async (req, res) => {
 };
 
 /**
- * Fetch latest approved outing for logged-in student
+ * Fetch latest approved outing for logged-in student (self category only)
  */
 exports.getMyApprovedOuting = async (req, res) => {
   const sid = req.user.sid;
@@ -86,6 +92,7 @@ exports.getMyApprovedOuting = async (req, res) => {
        FROM outing o
        JOIN self_outing so ON so.oid = o.Oid
        WHERE o.sid = ?
+         AND o.OutingCategory = 'self'
          AND so.approval_status = 'approved'
        ORDER BY o.Oid DESC
        LIMIT 1`,
@@ -103,19 +110,20 @@ exports.getMyApprovedOuting = async (req, res) => {
 };
 
 /**
- * Get current outing status for logged-in student
+ * Get current outing status for logged-in student (self category only)
  * Returns: { status: "none" | "pending" | "approved" | "rejected", oid?: number }
  */
 exports.getMyStatus = async (req, res) => {
   const sid = req.user.sid;
 
   try {
-    // Get the most recent outing for this student
+    // Get the most recent self outing for this student
     const [rows] = await pool.query(
       `SELECT o.Oid, so.approval_status, so.exit_time, so.entry_time
        FROM outing o
        LEFT JOIN self_outing so ON so.oid = o.Oid
        WHERE o.sid = ?
+         AND o.OutingCategory = 'self'
        ORDER BY o.Oid DESC
        LIMIT 1`,
       [sid],

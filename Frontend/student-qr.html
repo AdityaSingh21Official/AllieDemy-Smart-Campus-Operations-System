@@ -254,7 +254,7 @@
           );
 
           if (!outingRes.ok) {
-            throw new Error("No approved outing yet");
+            throw new Error("No self approved outing yet");
           }
 
           const outingData = await outingRes.json();

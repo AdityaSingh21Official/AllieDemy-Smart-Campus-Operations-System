@@ -14,6 +14,23 @@ app.use("/api/warden", require("./routes/warden.routes"));
 app.use("/api/outing", require("./routes/outing.routes"));
 app.use("/api/qr", require("./routes/qr.routes"));
 
+const cron = require("node-cron");
+
+// Auto-reject expired pending outings every day at 11:59 PM
+cron.schedule("59 23 * * *", async () => {
+  try {
+    await pool.query(
+      `UPDATE outing
+       SET status = 'rejected'
+       WHERE status = 'pending'
+         AND outingDate < CURDATE()`,
+    );
+    console.log("✅ Auto-rejected expired pending outings");
+  } catch (err) {
+    console.error("❌ Error auto-rejecting outings:", err);
+  }
+});
+
 app.get("/", (req, res) => {
   res.send("Backend is running");
 });

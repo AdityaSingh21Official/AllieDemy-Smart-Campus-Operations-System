@@ -206,7 +206,7 @@
       }
 
       async function decide(oid, decision) {
-        await fetch("http://localhost:3000/api/warden/decision", {
+        const res = await fetch("http://localhost:3000/api/warden/decision", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -215,7 +215,12 @@
           body: JSON.stringify({ oid, decision }),
         });
 
-        loadOutings();
+        if (res.ok) {
+          loadOutings(); // Only reload if the decision was successfully saved
+        } else {
+          const error = await res.json();
+          alert("Error: " + (error.msg || "Failed to process decision"));
+        }
       }
 
       loadOutings();

@@ -3,19 +3,19 @@ const QRCode = require("qrcode");
 const pool = require("../db");
 
 /**
- * Generate QR after approval (student side)
+ * Generate QR after approval (student side - self category only)
  */
 exports.generateQR = async (req, res) => {
   const sid = req.user.sid;
   const { oid, direction } = req.body; // direction: OUT or IN
 
   try {
-    // check approved outing
+    // check approved self outing
     const [rows] = await pool.query(
       `SELECT so.approval_status
        FROM self_outing so
        JOIN outing o ON so.oid = o.Oid
-       WHERE o.Oid=? AND o.sid=?`,
+       WHERE o.Oid=? AND o.sid=? AND o.OutingCategory='self'`,
       [oid, sid],
     );
 
