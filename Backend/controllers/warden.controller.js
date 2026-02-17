@@ -69,7 +69,7 @@ exports.decideOuting = async (req, res) => {
         `INSERT INTO self_outing 
          (oid, transportType, return_time, approval_status, wid)
          VALUES (?, 'NA', '00:00:00', ?, ?)`,
-        [oid, finalDecision, wid],
+        [oid, finalDecision.toLowerCase(), wid],
       );
     }
 

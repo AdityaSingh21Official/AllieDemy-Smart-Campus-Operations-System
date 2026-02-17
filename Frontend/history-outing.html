@@ -229,26 +229,9 @@
       const timeSlotFilter = document.getElementById("timeSlotFilter");
       const nameFilter = document.getElementById("nameFilter");
       const clearFiltersBtn = document.getElementById("clearFiltersBtn");
-      const datePlaceholder = document.getElementById("datePlaceholder");
+      // const datePlaceholder = document.getElementById("datePlaceholder");
 
-      // Handle date placeholder visibility
-      function updateDatePlaceholder() {
-        if (dateFilter.value) {
-          datePlaceholder.style.display = "none";
-        } else {
-          datePlaceholder.style.display = "block";
-        }
-      }
-
-      dateFilter.addEventListener("focus", () => {
-        datePlaceholder.style.display = "none";
-      });
-
-      dateFilter.addEventListener("blur", updateDatePlaceholder);
-      dateFilter.addEventListener("change", () => {
-        updateDatePlaceholder();
-        applyFilters();
-      });
+      dateFilter.addEventListener("change", applyFilters);
 
       // Add event listeners to filters
       typeFilter.addEventListener("change", applyFilters);
@@ -262,7 +245,7 @@
         typeFilter.value = "";
         timeSlotFilter.value = "";
         nameFilter.value = "";
-        updateDatePlaceholder();
+        // updateDatePlaceholder();
         applyFilters();
       }
 
