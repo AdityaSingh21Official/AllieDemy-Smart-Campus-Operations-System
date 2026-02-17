@@ -76,6 +76,21 @@ exports.decideOuting = async (req, res) => {
     // (Future) handle college outing here if needed
 
     res.json({ msg: `Outing ${finalDecision}` });
+
+    // Notify the student
+    const io = req.app.get("io");
+    const userSockets = req.app.get("userSockets");
+
+    const [[{ sid }]] = await pool.query(
+      "SELECT sid FROM outing WHERE Oid = ?",
+      [oid],
+    );
+    const socketId = userSockets.get(`student_${sid}`);
+    if (socketId) {
+      io.to(socketId).emit("outing-update", {
+        status: finalDecision.toLowerCase(),
+      });
+    }
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: err.message });

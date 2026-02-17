@@ -11,72 +11,78 @@ exports.requestOuting = async (req, res) => {
   const sid = req.user.sid;
 
   try {
-    // basic validation
     if (!destination || !outingTime || !outingCategory) {
       return res.status(400).json({ msg: "Missing required fields" });
     }
 
     const category = outingCategory.toLowerCase();
 
-    // AUTO-REJECT previous day's pending outings
-    await pool.query(
-      `UPDATE outing
-   SET status = 'rejected'
-   WHERE status = 'pending'
-     AND outingDate < CURDATE()`,
-    );
-
-    // AUTO-EXPIRE previous day's unfinished outings (only for self category)
-    if (category === "self") {
+    // Cleanup queries — wrapped so they never block the main flow
+    try {
       await pool.query(
-        `UPDATE self_outing so
-     JOIN outing o ON so.oid = o.Oid
-     SET so.entry_time = '23:59:59'
-     WHERE o.sid = ?
-       AND so.approval_status = 'approved'
-       AND so.entry_time IS NULL
-       AND o.outingDate < CURDATE()`,
-        [sid],
+        `UPDATE outing SET status = 'rejected'
+         WHERE UPPER(status) = 'PENDING' AND outingDate < CURDATE()`,
       );
+    } catch (e) {
+      console.error("auto-reject failed:", e.message);
     }
 
-    // RULE 1: check if student already has an active outing (for ALL categories)
+    if (category === "self") {
+      try {
+        await pool.query(
+          `UPDATE self_outing so
+           JOIN outing o ON so.oid = o.Oid
+           SET so.entry_time = CONCAT(DATE(NOW()), ' 23:59:59')
+           WHERE o.sid = ?
+             AND so.approval_status = 'approved'
+             AND so.entry_time IS NULL
+             AND o.outingDate < CURDATE()`,
+          [sid],
+        );
+      } catch (e) {
+        console.error("auto-expire failed:", e.message);
+      }
+    }
+
+    // Check for existing active outing today — case insensitive
     const [openRequests] = await pool.query(
-      `SELECT o.Oid, o.status, o.OutingCategory
-   FROM outing o
-   WHERE o.sid = ?
-     AND o.outingDate = CURDATE()
-     AND o.status IN ('pending', 'approved')`,
+      `SELECT Oid, status FROM outing
+       WHERE sid = ?
+         AND outingDate = CURDATE()
+         AND UPPER(status) IN ('PENDING', 'APPROVED')`,
       [sid],
     );
 
     if (openRequests.length > 0) {
-      const currentRequest = openRequests[0];
-      const isPending = currentRequest.status === "pending";
-
+      const isPending = openRequests[0].status.toUpperCase() === "PENDING";
       return res.status(400).json({
         msg: isPending
           ? "Outing request pending. Please wait for warden approval."
           : "Outing is already active for today.",
       });
     }
-    // TODO: Add validation for other categories when tables are ready
 
-    // RULE 2: force outing date to TODAY (server-side)
-    const [[{ today }]] = await pool.query("SELECT CURDATE() as today");
-    const outingDate = today;
-
-    // insert outing request
-    // insert outing request with status set to 'pending'
+    // Insert using CURDATE() directly — no JS date involved
     await pool.query(
-      `INSERT INTO outing
-   (destination, OutingTime, OutingCategory, outingDate, sid, status)
-   VALUES (?, ?, ?, ?, ?, 'pending')`,
-      [destination, outingTime.toLowerCase(), category, outingDate, sid],
+      `INSERT INTO outing (destination, OutingTime, OutingCategory, outingDate, sid, status)
+       VALUES (?, ?, ?, CURDATE(), ?, 'pending')`,
+      [destination, outingTime.toLowerCase(), category, sid],
     );
+
+    // Notify wardens via socket
+    const io = req.app.get("io");
+    const userSockets = req.app.get("userSockets");
+    if (io && userSockets) {
+      for (const [key, socketId] of userSockets.entries()) {
+        if (key.startsWith("warden_")) {
+          io.to(socketId).emit("new-outing-request");
+        }
+      }
+    }
 
     res.json({ msg: "Outing request submitted successfully" });
   } catch (err) {
+    console.error("requestOuting error:", err.message);
     res.status(500).json({ error: err.message });
   }
 };
@@ -167,6 +173,16 @@ exports.cancelOuting = async (req, res) => {
         .json({ msg: "Cannot cancel: outing not found or not pending" });
     }
     await pool.query(`DELETE FROM outing WHERE Oid = ?`, [oid]);
+
+    const io = req.app.get("io");
+    const userSockets = req.app.get("userSockets");
+
+    for (const [key, socketId] of userSockets.entries()) {
+      if (key.startsWith("warden_")) {
+        io.to(socketId).emit("new-outing-request"); // reuse same event, triggers loadOutings()
+      }
+    }
+
     res.json({ msg: "Outing cancelled successfully" });
   } catch (err) {
     res.status(500).json({ error: err.message });

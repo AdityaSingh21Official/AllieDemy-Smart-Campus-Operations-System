@@ -21,7 +21,12 @@ router.post("/login", async (req, res) => {
         { expiresIn: "2h" },
       );
       // return res.json({ token, role: "student" });
-      return res.json({ token, role: "student", name: rows[0].Sname });
+      return res.json({
+        token,
+        role: "student",
+        name: rows[0].Sname,
+        sid: rows[0].sid,
+      });
     }
 
     if (role === "warden") {
@@ -37,7 +42,12 @@ router.post("/login", async (req, res) => {
         { expiresIn: "2h" },
       );
       // return res.json({ token, role: "warden" });
-      return res.json({ token, role: "warden", name: rows[0].Wname });
+      return res.json({
+        token,
+        role: "warden",
+        name: rows[0].Wname,
+        wid: rows[0].Wid,
+      });
     }
 
     res.status(400).json({ msg: "Invalid role" });

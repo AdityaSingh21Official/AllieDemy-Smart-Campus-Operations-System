@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Outing Approval - Avantika University</title>
     <link rel="stylesheet" href="./src/output.css" />
+    <script src="http://localhost:3000/socket.io/socket.io.js"></script>
   </head>
 
   <body class="min-h-screen bg-gray-50">
@@ -363,6 +364,20 @@
 
       // Initialize
       loadOutings();
+
+      const socket = io("http://localhost:3000");
+
+      socket.on("connect", () => {
+        const wid = sessionStorage.getItem("userId");
+        socket.emit("register", { role: "warden", id: wid });
+      });
+
+      // Refresh when a new request comes in
+      socket.on("new-outing-request", () => {
+        loadOutings(); // on outing-approval.html
+        // or
+        loadDashboard(); // on warden-dashboard.html
+      });
     </script>
   </body>
 </html>

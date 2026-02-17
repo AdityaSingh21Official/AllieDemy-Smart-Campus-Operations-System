@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Request Outing - Avantika University</title>
     <link rel="stylesheet" href="./src/output.css" />
+    <script src="http://localhost:3000/socket.io/socket.io.js"></script>
   </head>
 
   <body class="min-h-screen bg-gray-50">
@@ -572,6 +573,22 @@
         });
 
       checkStatus();
+
+      const socket = io("http://localhost:3000");
+
+      // Register this student's socket on connect
+      socket.on("connect", () => {
+        const sid =
+          /* decode from JWT or store at login */ sessionStorage.getItem(
+            "userId",
+          );
+        socket.emit("register", { role: "student", id: sid });
+      });
+
+      // Listen for outing status changes
+      socket.on("outing-update", (data) => {
+        checkStatus(); // re-run your existing status check function
+      });
     </script>
   </body>
 </html>

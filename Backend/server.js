@@ -36,6 +36,35 @@ app.get("/", (req, res) => {
   res.send("Backend is running");
 });
 
-app.listen(process.env.PORT, () => {
+const http = require("http");
+const { Server } = require("socket.io");
+
+const server = http.createServer(app);
+const io = new Server(server, { cors: { origin: "*" } });
+
+// Map to track userId → socketId
+const userSockets = new Map(); // e.g. "student_23" → socketId
+
+io.on("connection", (socket) => {
+  socket.on("register", ({ role, id }) => {
+    const key = `${role}_${id}`;
+    userSockets.set(key, socket.id);
+  });
+
+  socket.on("disconnect", () => {
+    for (const [key, sid] of userSockets.entries()) {
+      if (sid === socket.id) {
+        userSockets.delete(key);
+        break;
+      }
+    }
+  });
+});
+
+// Export so controllers can use it
+app.set("io", io);
+app.set("userSockets", userSockets);
+
+server.listen(process.env.PORT, () => {
   console.log(`Backend running on http://localhost:${process.env.PORT}`);
 });

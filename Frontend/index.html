@@ -221,6 +221,7 @@
           sessionStorage.setItem("token", data.token);
           sessionStorage.setItem("userRole", "student");
           sessionStorage.setItem("userName", data.name);
+          sessionStorage.setItem("userId", data.sid); // store the student's ID
 
           window.location.href = "student-dashboard.html";
         });
@@ -254,6 +255,7 @@
           sessionStorage.setItem("token", data.token);
           sessionStorage.setItem("userRole", selectedRole);
           sessionStorage.setItem("userName", data.name);
+          sessionStorage.setItem("userId", data.wid);
 
           if (selectedRole === "warden") {
             window.location.href = "warden-dashboard.html";
