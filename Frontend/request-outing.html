@@ -189,51 +189,153 @@
         </div>
 
         <!-- Status Card (Hidden by default) -->
+        <!-- Pending Card -->
         <div
-          id="statusCard"
+          id="pendingCard"
           class="hidden bg-white border border-gray-200 rounded-lg p-8 text-center"
         >
-          <div class="mb-6">
-            <!-- Status Icon -->
-            <div
-              id="statusIcon"
-              class="mx-auto w-16 h-16 rounded-full bg-amber-100 flex items-center justify-center mb-4"
+          <div
+            class="mx-auto w-16 h-16 rounded-full bg-amber-100 flex items-center justify-center mb-4"
+          >
+            <svg
+              class="w-8 h-8 text-amber-600"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
             >
-              <svg
-                class="w-8 h-8 text-amber-600"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                ></path>
-              </svg>
-            </div>
-
-            <!-- Status Text -->
-            <h2
-              id="statusTitle"
-              class="text-xl font-semibold text-gray-900 mb-2"
-            >
-              Waiting for Approval
-            </h2>
-            <p id="statusMessage" class="text-sm text-gray-600">
-              Your outing request has been submitted. Please wait for warden
-              approval.
-            </p>
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
+            </svg>
           </div>
+          <h2 class="text-xl font-semibold text-gray-900 mb-2">
+            Waiting for Approval
+          </h2>
+          <p class="text-sm text-gray-600 mb-6">
+            Your outing request has been submitted. Please wait for warden
+            approval.
+          </p>
+          <button
+            onclick="showCancelConfirm()"
+            class="px-6 py-2 border border-red-300 text-red-700 rounded-lg text-sm font-medium hover:bg-red-50 transition-colors"
+          >
+            Cancel Outing Request
+          </button>
+        </div>
 
-          <!-- View QR Button -->
+        <!-- Cancel Confirmation Card -->
+        <div
+          id="cancelConfirmCard"
+          class="hidden bg-white border border-red-200 rounded-lg p-8 text-center"
+        >
+          <div
+            class="mx-auto w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mb-4"
+          >
+            <svg
+              class="w-8 h-8 text-red-600"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"
+              />
+            </svg>
+          </div>
+          <h2 class="text-xl font-semibold text-gray-900 mb-2">
+            Cancel Outing?
+          </h2>
+          <p class="text-sm text-gray-600 mb-6">
+            This will remove your outing request. The warden will no longer see
+            it. This cannot be undone.
+          </p>
+          <div class="flex gap-3 justify-center">
+            <button
+              onclick="showPendingCard()"
+              class="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50"
+            >
+              Keep Request
+            </button>
+            <button
+              onclick="confirmCancel()"
+              class="px-6 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700"
+            >
+              Yes, Cancel It
+            </button>
+          </div>
+        </div>
+
+        <!-- Approved Self Card -->
+        <div
+          id="approvedSelfCard"
+          class="hidden bg-white border border-gray-200 rounded-lg p-8 text-center"
+        >
+          <div
+            class="mx-auto w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mb-4"
+          >
+            <svg
+              class="w-8 h-8 text-green-600"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
+            </svg>
+          </div>
+          <h2 class="text-xl font-semibold text-gray-900 mb-2">
+            Outing Approved!
+          </h2>
+          <p class="text-sm text-gray-600 mb-6">
+            Your self outing has been approved. Show the QR at the gate to exit.
+          </p>
           <button
             onclick="window.location.href = 'student-qr.html'"
             class="px-6 py-2 bg-red-800 text-white rounded-lg text-sm font-medium hover:bg-red-900 transition-colors"
           >
-            View QR / Status
+            View QR Code
           </button>
+        </div>
+
+        <!-- Approved College Card -->
+        <div
+          id="approvedCollegeCard"
+          class="hidden bg-white border border-gray-200 rounded-lg p-8 text-center"
+        >
+          <div
+            class="mx-auto w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mb-4"
+          >
+            <svg
+              class="w-8 h-8 text-green-600"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
+            </svg>
+          </div>
+          <h2 class="text-xl font-semibold text-gray-900 mb-2">
+            College Outing Approved!
+          </h2>
+          <p class="text-sm text-gray-600">
+            Your college outing request has been approved for today. You're good
+            to go.
+          </p>
         </div>
       </section>
     </main>
@@ -336,17 +438,61 @@
       }
 
       const token = sessionStorage.getItem("token");
-      if (!token) {
-        window.location.href = "index.html";
-      }
+      if (!token) window.location.href = "index.html";
 
       const formCard = document.getElementById("formCard");
-      const statusCard = document.getElementById("statusCard");
-      const statusTitle = document.getElementById("statusTitle");
-      const statusMessage = document.getElementById("statusMessage");
-      const statusIcon = document.getElementById("statusIcon");
+      const pendingCard = document.getElementById("pendingCard");
+      const cancelConfirmCard = document.getElementById("cancelConfirmCard");
+      const approvedSelfCard = document.getElementById("approvedSelfCard");
+      const approvedCollegeCard = document.getElementById(
+        "approvedCollegeCard",
+      );
 
-      // Check status on page load
+      let currentOid = null;
+
+      function hideAll() {
+        formCard.classList.add("hidden");
+        pendingCard.classList.add("hidden");
+        cancelConfirmCard.classList.add("hidden");
+        approvedSelfCard.classList.add("hidden");
+        approvedCollegeCard.classList.add("hidden");
+      }
+
+      function showPendingCard() {
+        hideAll();
+        pendingCard.classList.remove("hidden");
+      }
+
+      function showCancelConfirm() {
+        hideAll();
+        cancelConfirmCard.classList.remove("hidden");
+      }
+
+      async function confirmCancel() {
+        if (!currentOid) return;
+        try {
+          const res = await fetch("http://localhost:3000/api/outing/cancel", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: token,
+            },
+            body: JSON.stringify({ oid: currentOid }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            hideAll();
+            formCard.classList.remove("hidden");
+            return;
+          }
+          currentOid = null;
+          hideAll();
+          formCard.classList.remove("hidden");
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
       async function checkStatus() {
         try {
           const res = await fetch(
@@ -355,73 +501,43 @@
               headers: { Authorization: token },
             },
           );
-
           if (!res.ok) {
-            console.error("Status check failed:", res.status);
-            showFormCard();
+            hideAll();
+            formCard.classList.remove("hidden");
             return;
           }
 
           const data = await res.json();
-          console.log("Status received:", data); // Debug log
+          currentOid = data.oid || null;
 
-          // If pending or approved, show status card
           if (data.status === "pending") {
-            showStatusCard("pending");
-          } else if (data.status === "approved") {
-            showStatusCard("approved");
+            showPendingCard();
+          } else if (data.status === "approved" && data.category === "self") {
+            hideAll();
+            approvedSelfCard.classList.remove("hidden");
+          } else if (
+            data.status === "approved" &&
+            data.category === "college"
+          ) {
+            hideAll();
+            approvedCollegeCard.classList.remove("hidden");
           } else {
-            // If rejected, completed, or none - show form
-            showFormCard();
+            // none, rejected, completed → show form
+            hideAll();
+            formCard.classList.remove("hidden");
           }
         } catch (err) {
-          console.error("Error checking status:", err);
-          showFormCard();
+          hideAll();
+          formCard.classList.remove("hidden");
         }
       }
 
-      function showFormCard() {
-        formCard.classList.remove("hidden");
-        statusCard.classList.add("hidden");
-      }
-
-      function showStatusCard(status) {
-        formCard.classList.add("hidden");
-        statusCard.classList.remove("hidden");
-
-        if (status === "pending") {
-          statusIcon.innerHTML = `
-            <svg class="w-8 h-8 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-            </svg>
-          `;
-          statusIcon.className =
-            "mx-auto w-16 h-16 rounded-full bg-amber-100 flex items-center justify-center mb-4";
-          statusTitle.textContent = "Waiting for Approval";
-          statusMessage.textContent =
-            "Your outing request has been submitted. Please wait for warden approval.";
-        } else if (status === "approved") {
-          statusIcon.innerHTML = `
-            <svg class="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-            </svg>
-          `;
-          statusIcon.className =
-            "mx-auto w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mb-4";
-          statusTitle.textContent = "Outing Approved!";
-          statusMessage.textContent =
-            "Your outing request has been approved. Click below to view your QR code.";
-        }
-      }
-
+      // Profile dropdown
       const profileBtn = document.getElementById("profileBtn");
       const profileMenu = document.getElementById("profileMenu");
-
-      profileBtn.addEventListener("click", () => {
-        profileMenu.classList.toggle("hidden");
-      });
-
-      // Close dropdown when clicking outside
+      profileBtn.addEventListener("click", () =>
+        profileMenu.classList.toggle("hidden"),
+      );
       document.addEventListener("click", (e) => {
         if (!profileBtn.contains(e.target) && !profileMenu.contains(e.target)) {
           profileMenu.classList.add("hidden");
@@ -432,7 +548,6 @@
         .getElementById("outingForm")
         .addEventListener("submit", async (e) => {
           e.preventDefault();
-
           const outingCategory = document.getElementById("category").value;
           const destination = document.getElementById("destination").value;
           const outingTime = document.querySelector(
@@ -445,25 +560,17 @@
               "Content-Type": "application/json",
               Authorization: token,
             },
-            body: JSON.stringify({
-              destination,
-              outingTime,
-              outingCategory,
-            }),
+            body: JSON.stringify({ destination, outingTime, outingCategory }),
           });
-
           const data = await res.json();
-
           if (!res.ok) {
             alert(data.msg || "Request failed");
             return;
           }
 
-          // Show status card immediately after submission
-          showStatusCard("pending");
+          await checkStatus();
         });
 
-      // Initialize page - check status immediately
       checkStatus();
     </script>
   </body>

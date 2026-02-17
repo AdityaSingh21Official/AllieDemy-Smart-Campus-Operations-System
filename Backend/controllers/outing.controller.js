@@ -115,49 +115,58 @@ exports.getMyApprovedOuting = async (req, res) => {
  */
 exports.getMyStatus = async (req, res) => {
   const sid = req.user.sid;
-
   try {
-    // Get the most recent self outing for this student
     const [rows] = await pool.query(
-      `SELECT o.Oid, so.approval_status, so.exit_time, so.entry_time
+      `SELECT o.Oid, o.status, o.OutingCategory, so.entry_time
        FROM outing o
        LEFT JOIN self_outing so ON so.oid = o.Oid
        WHERE o.sid = ?
-         AND o.OutingCategory = 'self'
+         AND o.outingDate = CURDATE()
        ORDER BY o.Oid DESC
        LIMIT 1`,
       [sid],
     );
 
-    // No outing request exists
-    if (rows.length === 0) {
-      return res.json({ status: "none" });
+    if (rows.length === 0) return res.json({ status: "none" });
+
+    const o = rows[0];
+    const category = o.OutingCategory.toLowerCase();
+
+    if (o.status.toLowerCase() === "pending") {
+      return res.json({ status: "pending", oid: o.Oid, category });
+    }
+    if (o.status.toLowerCase() === "rejected") {
+      return res.json({ status: "rejected", oid: o.Oid, category });
+    }
+    if (o.status.toLowerCase() === "approved") {
+      // self: completed if entry_time exists
+      if (category === "self" && o.entry_time) {
+        return res.json({ status: "completed", oid: o.Oid, category });
+      }
+      return res.json({ status: "approved", oid: o.Oid, category });
     }
 
-    const outing = rows[0];
-
-    // If not yet inserted into self_outing (pending warden review)
-    if (!outing.approval_status) {
-      return res.json({ status: "pending", oid: outing.Oid });
-    }
-
-    // If rejected
-    if (outing.approval_status === "rejected") {
-      return res.json({ status: "rejected", oid: outing.Oid });
-    }
-
-    // If approved and still active (not yet returned)
-    if (outing.approval_status === "approved" && !outing.entry_time) {
-      return res.json({ status: "approved", oid: outing.Oid });
-    }
-
-    // If approved but already completed (returned)
-    if (outing.approval_status === "approved" && outing.entry_time) {
-      return res.json({ status: "completed", oid: outing.Oid });
-    }
-
-    // Default case
     return res.json({ status: "none" });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+exports.cancelOuting = async (req, res) => {
+  const sid = req.user.sid;
+  const { oid } = req.body;
+  try {
+    const [rows] = await pool.query(
+      `SELECT Oid FROM outing WHERE Oid = ? AND sid = ? AND status = 'pending'`,
+      [oid, sid],
+    );
+    if (!rows.length) {
+      return res
+        .status(400)
+        .json({ msg: "Cannot cancel: outing not found or not pending" });
+    }
+    await pool.query(`DELETE FROM outing WHERE Oid = ?`, [oid]);
+    res.json({ msg: "Outing cancelled successfully" });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
