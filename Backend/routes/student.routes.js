@@ -10,5 +10,7 @@ router.post(
   upload.single("profilePic"),
   controller.uploadProfilePic,
 );
+router.get("/profile", auth("student"), controller.getProfile);
+router.get("/outing-history", auth("student"), controller.getMyOutingHistory);
 
 module.exports = router;

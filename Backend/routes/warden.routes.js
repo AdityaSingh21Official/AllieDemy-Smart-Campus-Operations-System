@@ -12,4 +12,6 @@ router.get(
   controller.getApprovedOutingsHistory,
 );
 
+router.get("/dashboard-stats", auth("warden"), controller.getDashboardStats);
+
 module.exports = router;

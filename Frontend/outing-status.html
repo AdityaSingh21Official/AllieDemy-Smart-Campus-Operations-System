@@ -174,42 +174,7 @@
                   </th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-gray-200">
-                <tr class="hover:bg-gray-50">
-                  <td class="px-6 py-4 text-sm font-mono text-gray-500">
-                    OUT-002
-                  </td>
-                  <td class="px-6 py-4 text-sm font-medium text-gray-900">
-                    Central Library
-                  </td>
-                  <td class="px-6 py-4 text-sm text-gray-600">College</td>
-                  <td class="px-6 py-4 text-sm text-gray-600">Day</td>
-                  <td class="px-6 py-4 text-sm text-gray-600">Jan 26</td>
-                  <td class="px-6 py-4">
-                    <span
-                      class="inline-flex items-center gap-1 px-3 py-1 bg-yellow-100 text-yellow-800 text-xs rounded-full"
-                      >Pending</span
-                    >
-                  </td>
-                </tr>
-                <tr class="hover:bg-gray-50">
-                  <td class="px-6 py-4 text-sm font-mono text-gray-500">
-                    OUT-001
-                  </td>
-                  <td class="px-6 py-4 text-sm font-medium text-gray-900">
-                    City Mall
-                  </td>
-                  <td class="px-6 py-4 text-sm text-gray-600">Self</td>
-                  <td class="px-6 py-4 text-sm text-gray-600">Day</td>
-                  <td class="px-6 py-4 text-sm text-gray-600">Jan 25</td>
-                  <td class="px-6 py-4">
-                    <span
-                      class="inline-flex items-center gap-1 px-3 py-1 bg-green-100 text-green-800 text-xs rounded-full"
-                      >Approved</span
-                    >
-                  </td>
-                </tr>
-              </tbody>
+              <tbody class="divide-y divide-gray-200"></tbody>
             </table>
           </div>
 
@@ -217,65 +182,11 @@
           <div class="md:hidden space-y-4">
             <div
               class="bg-white rounded-lg shadow-md p-4 hover:shadow-lg transition-shadow"
-            >
-              <div class="flex items-start justify-between mb-3">
-                <div>
-                  <div class="text-sm font-mono text-gray-500 mb-1">
-                    OUT-002
-                  </div>
-                  <h3 class="font-semibold text-gray-900">Central Library</h3>
-                </div>
-                <span
-                  class="inline-flex items-center gap-1 px-3 py-1 bg-yellow-100 text-yellow-800 text-xs rounded-full"
-                  >Pending</span
-                >
-              </div>
-              <div class="grid grid-cols-2 gap-2 text-sm">
-                <div>
-                  <span class="text-gray-500">Category:</span
-                  ><span class="ml-2 text-gray-900">College</span>
-                </div>
-                <div>
-                  <span class="text-gray-500">Time:</span
-                  ><span class="ml-2 text-gray-900">Day</span>
-                </div>
-                <div class="col-span-2">
-                  <span class="text-gray-500">Date:</span
-                  ><span class="ml-2 text-gray-900">January 26, 2026</span>
-                </div>
-              </div>
-            </div>
+            ></div>
 
             <div
               class="bg-white rounded-lg shadow-md p-4 hover:shadow-lg transition-shadow"
-            >
-              <div class="flex items-start justify-between mb-3">
-                <div>
-                  <div class="text-sm font-mono text-gray-500 mb-1">
-                    OUT-001
-                  </div>
-                  <h3 class="font-semibold text-gray-900">City Mall</h3>
-                </div>
-                <span
-                  class="inline-flex items-center gap-1 px-3 py-1 bg-green-100 text-green-800 text-xs rounded-full"
-                  >Approved</span
-                >
-              </div>
-              <div class="grid grid-cols-2 gap-2 text-sm">
-                <div>
-                  <span class="text-gray-500">Category:</span
-                  ><span class="ml-2 text-gray-900">Self</span>
-                </div>
-                <div>
-                  <span class="text-gray-500">Time:</span
-                  ><span class="ml-2 text-gray-900">Day</span>
-                </div>
-                <div class="col-span-2">
-                  <span class="text-gray-500">Date:</span
-                  ><span class="ml-2 text-gray-900">January 25, 2026</span>
-                </div>
-              </div>
-            </div>
+            ></div>
           </div>
 
           <a
@@ -309,26 +220,119 @@
     <div id="mobileNav"></div>
 
     <script src="js/components.js"></script>
+    <script src="js/components.js"></script>
     <script>
-      loadSidebar("Student", "outing-status");
       loadMobileNav("student", "outing-status");
-      if (!sessionStorage.getItem("userRole")) {
-        window.location.href = "index.html";
-      }
 
+      if (!sessionStorage.getItem("userRole"))
+        window.location.href = "index.html";
+
+      const token = sessionStorage.getItem("token");
+
+      // Profile dropdown
       const profileBtn = document.getElementById("profileBtn");
       const profileMenu = document.getElementById("profileMenu");
-
-      profileBtn.addEventListener("click", () => {
-        profileMenu.classList.toggle("hidden");
-      });
-
-      // Close dropdown when clicking outside
+      profileBtn.addEventListener("click", () =>
+        profileMenu.classList.toggle("hidden"),
+      );
       document.addEventListener("click", (e) => {
-        if (!profileBtn.contains(e.target) && !profileMenu.contains(e.target)) {
+        if (!profileBtn.contains(e.target) && !profileMenu.contains(e.target))
           profileMenu.classList.add("hidden");
-        }
       });
+
+      function statusBadge(status) {
+        const s = (status || "").toLowerCase();
+        const map = {
+          pending: "bg-yellow-100 text-yellow-800",
+          approved: "bg-green-100 text-green-800",
+          rejected: "bg-red-100 text-red-800",
+          completed: "bg-blue-100 text-blue-800",
+        };
+        const cls = map[s] || "bg-gray-100 text-gray-800";
+        const label = s.charAt(0).toUpperCase() + s.slice(1);
+        return `<span class="inline-flex items-center gap-1 px-3 py-1 ${cls} text-xs rounded-full">${label}</span>`;
+      }
+
+      function fmtDate(d) {
+        if (!d) return "—";
+        return new Date(d).toLocaleDateString("en-GB", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        });
+      }
+
+      async function loadHistory() {
+        try {
+          const res = await fetch(
+            "http://localhost:3000/api/student/outing-history",
+            {
+              headers: { Authorization: token },
+            },
+          );
+          if (!res.ok) throw new Error("Failed");
+          const data = await res.json();
+
+          // Desktop table body
+          const tbody = document.querySelector("table tbody");
+          // Mobile cards container
+          const mobileContainer = document.querySelector(
+            ".md\\:hidden.space-y-4",
+          );
+
+          if (!data.length) {
+            const empty = `<tr><td colspan="6" class="px-6 py-8 text-center text-gray-500">No outing history yet.</td></tr>`;
+            if (tbody) tbody.innerHTML = empty;
+            if (mobileContainer)
+              mobileContainer.innerHTML = `<p class="text-center text-gray-500 py-8">No outing history yet.</p>`;
+            return;
+          }
+
+          if (tbody) {
+            tbody.innerHTML = data
+              .map(
+                (o) => `
+          <tr class="hover:bg-gray-50">
+            <td class="px-6 py-4 text-sm font-mono text-gray-500">OUT-${String(o.Oid).padStart(3, "0")}</td>
+            <td class="px-6 py-4 text-sm font-medium text-gray-900">${o.destination}</td>
+            <td class="px-6 py-4 text-sm text-gray-600">${o.OutingCategory}</td>
+            <td class="px-6 py-4 text-sm text-gray-600">${o.OutingTime}</td>
+            <td class="px-6 py-4 text-sm text-gray-600">${fmtDate(o.outingDate)}</td>
+            <td class="px-6 py-4">${statusBadge(o.status)}</td>
+          </tr>
+        `,
+              )
+              .join("");
+          }
+
+          if (mobileContainer) {
+            mobileContainer.innerHTML = data
+              .map(
+                (o) => `
+          <div class="bg-white rounded-lg shadow-md p-4">
+            <div class="flex items-start justify-between mb-3">
+              <div>
+                <div class="text-sm font-mono text-gray-500 mb-1">OUT-${String(o.Oid).padStart(3, "0")}</div>
+                <h3 class="font-semibold text-gray-900">${o.destination}</h3>
+              </div>
+              ${statusBadge(o.status)}
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-sm">
+              <div><span class="text-gray-500">Category:</span><span class="ml-2 text-gray-900">${o.OutingCategory}</span></div>
+              <div><span class="text-gray-500">Time:</span><span class="ml-2 text-gray-900">${o.OutingTime}</span></div>
+              <div class="col-span-2"><span class="text-gray-500">Date:</span><span class="ml-2 text-gray-900">${fmtDate(o.outingDate)}</span></div>
+            </div>
+          </div>
+        `,
+              )
+              .join("");
+          }
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      loadHistory();
     </script>
   </body>
 </html>

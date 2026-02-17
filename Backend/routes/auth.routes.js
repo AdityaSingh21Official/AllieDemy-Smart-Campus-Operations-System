@@ -20,7 +20,8 @@ router.post("/login", async (req, res) => {
         process.env.JWT_SECRET,
         { expiresIn: "2h" },
       );
-      return res.json({ token, role: "student" });
+      // return res.json({ token, role: "student" });
+      return res.json({ token, role: "student", name: rows[0].Sname });
     }
 
     if (role === "warden") {
@@ -35,7 +36,8 @@ router.post("/login", async (req, res) => {
         process.env.JWT_SECRET,
         { expiresIn: "2h" },
       );
-      return res.json({ token, role: "warden" });
+      // return res.json({ token, role: "warden" });
+      return res.json({ token, role: "warden", name: rows[0].Wname });
     }
 
     res.status(400).json({ msg: "Invalid role" });

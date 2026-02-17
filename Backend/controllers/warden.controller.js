@@ -113,3 +113,34 @@ exports.getApprovedOutingsHistory = async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 };
+
+// Dashboard stats + recent activity
+exports.getDashboardStats = async (req, res) => {
+  try {
+    const [[{ pending }]] = await pool.query(
+      `SELECT COUNT(*) as pending FROM outing WHERE UPPER(status) = 'PENDING'`,
+    );
+
+    const [[{ currentlyOut }]] = await pool.query(
+      `SELECT COUNT(*) as currentlyOut FROM self_outing 
+       WHERE exit_time IS NOT NULL AND entry_time IS NULL`,
+    );
+
+    const recent = await pool.query(
+      `SELECT s.Sname, o.OutingCategory, o.status, o.outingDate
+       FROM outing o
+       JOIN student s ON o.sid = s.sid
+       WHERE UPPER(o.status) IN ('APPROVED','REJECTED')
+       ORDER BY o.Oid DESC
+       LIMIT 5`,
+    );
+
+    res.json({
+      pending,
+      currentlyOut,
+      recentActivity: recent[0],
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
