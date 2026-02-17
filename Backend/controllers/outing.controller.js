@@ -63,7 +63,8 @@ exports.requestOuting = async (req, res) => {
     // TODO: Add validation for other categories when tables are ready
 
     // RULE 2: force outing date to TODAY (server-side)
-    const outingDate = new Date().toISOString().slice(0, 10);
+    const [[{ today }]] = await pool.query("SELECT CURDATE() as today");
+    const outingDate = today;
 
     // insert outing request
     // insert outing request with status set to 'pending'
