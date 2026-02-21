@@ -65,8 +65,9 @@
           video.play();
           requestAnimationFrame(scanLoop);
         })
-        .catch(() => {
-          statusText.textContent = "Camera access denied";
+        .catch((err) => {
+          console.error("Camera error:", err);
+          statusText.textContent = err.message;
         });
 
       async function scanLoop() {
@@ -109,8 +110,7 @@
             return;
           }
 
-          studentImg.src =
-            "http://localhost:3000/" + data.student.profile_image;
+          studentImg.src = "/" + data.student.profile_image;
           studentName.textContent = data.student.Sname;
           studentId.textContent = "Student ID: " + data.student.sid;
 

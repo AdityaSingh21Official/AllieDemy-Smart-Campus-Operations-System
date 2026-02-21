@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Outing Approval - Avantika University</title>
     <link rel="stylesheet" href="./src/output.css" />
-    <script src="http://localhost:3000/socket.io/socket.io.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
   </head>
 
   <body class="min-h-screen bg-gray-50">
@@ -365,7 +365,7 @@
       // Initialize
       loadOutings();
 
-      const socket = io("http://localhost:3000");
+      const socket = io();
 
       socket.on("connect", () => {
         const wid = sessionStorage.getItem("userId");
