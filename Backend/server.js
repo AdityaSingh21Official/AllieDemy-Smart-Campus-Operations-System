@@ -38,9 +38,21 @@ cron.schedule("59 23 * * *", async () => {
 }); */
 
 const http = require("http");
+const https = require("https");
+// const selfsigned = require("selfsigned");
 const { Server } = require("socket.io");
 
-const server = http.createServer(app);
+// const server = http.createServer(app);
+// const io = new Server(server, { cors: { origin: "*" } });
+
+const fs = require("fs");
+const server = https.createServer(
+  {
+    key: fs.readFileSync("192.168.137.1+1-key.pem"),
+    cert: fs.readFileSync("192.168.137.1+1.pem"),
+  },
+  app,
+);
 const io = new Server(server, { cors: { origin: "*" } });
 
 // Map to track userId → socketId
@@ -107,5 +119,5 @@ function getHotspotIP() {
 server.listen(process.env.PORT, "0.0.0.0", () => {
   const ip = getHotspotIP();
   console.log(`\nBackend running at:\n`);
-  console.log(`http://${ip}:${process.env.PORT}\n`);
+  console.log(`https://${ip}:${process.env.PORT}\n`);
 });
