@@ -14,7 +14,7 @@
       function verify() {
         const token = document.getElementById("qrToken").value;
 
-        fetch("http://localhost:3000/api/qr/verify", {
+        fetch("/api/qr/verify", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ token }),

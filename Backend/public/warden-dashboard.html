@@ -217,12 +217,9 @@
 
       async function loadDashboard() {
         try {
-          const res = await fetch(
-            "http://localhost:3000/api/warden/dashboard-stats",
-            {
-              headers: { Authorization: token },
-            },
-          );
+          const res = await fetch("/api/warden/dashboard-stats", {
+            headers: { Authorization: token },
+          });
           if (!res.ok) return;
           const data = await res.json();
 

@@ -201,7 +201,7 @@
           const email = prompt("Enter official email");
           const id = prompt("Enter Student ID");
 
-          const res = await fetch("http://localhost:3000/api/auth/login", {
+          const res = await fetch("/api/auth/login", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -235,7 +235,7 @@
           const email = document.getElementById("username").value;
           const id = document.getElementById("password").value; // TEMP: using ID as password
 
-          const res = await fetch("http://localhost:3000/api/auth/login", {
+          const res = await fetch("/api/auth/login", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({

@@ -226,7 +226,7 @@
 
       // Load outings from API
       async function loadOutings() {
-        const res = await fetch("http://localhost:3000/api/warden/outings", {
+        const res = await fetch("/api/warden/outings", {
           headers: { Authorization: token },
         });
 
@@ -313,7 +313,7 @@
 
       // Single decision
       async function decide(oid, decision) {
-        const res = await fetch("http://localhost:3000/api/warden/decision", {
+        const res = await fetch("/api/warden/decision", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",

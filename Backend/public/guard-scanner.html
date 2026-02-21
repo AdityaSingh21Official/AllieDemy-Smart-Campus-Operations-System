@@ -94,7 +94,7 @@
 
       async function verifyQR(token) {
         try {
-          const res = await fetch("http://localhost:3000/api/qr/verify", {
+          const res = await fetch("/api/qr/verify", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ token }),

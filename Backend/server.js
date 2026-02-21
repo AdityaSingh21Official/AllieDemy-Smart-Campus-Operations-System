@@ -8,6 +8,7 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 app.use("/uploads", express.static("uploads"));
+app.use(express.static("public"));
 
 app.use("/api/auth", require("./routes/auth.routes"));
 app.use("/api/student", require("./routes/student.routes"));
@@ -32,9 +33,9 @@ cron.schedule("59 23 * * *", async () => {
   }
 });
 
-app.get("/", (req, res) => {
+/* app.get("/", (req, res) => {
   res.send("Backend is running");
-});
+}); */
 
 const http = require("http");
 const { Server } = require("socket.io");
@@ -43,7 +44,7 @@ const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: "*" } });
 
 // Map to track userId → socketId
-const userSockets = new Map(); // e.g. "student_23" → socketId
+const userSockets = new Map();
 
 io.on("connection", (socket) => {
   socket.on("register", ({ role, id }) => {
@@ -65,6 +66,46 @@ io.on("connection", (socket) => {
 app.set("io", io);
 app.set("userSockets", userSockets);
 
-server.listen(process.env.PORT, () => {
-  console.log(`Backend running on http://localhost:${process.env.PORT}`);
+// server.listen(process.env.PORT, () => {
+//   console.log(`Backend running on http://localhost:${process.env.PORT}`);
+// });
+
+/* server.listen(process.env.PORT, "0.0.0.0", () => {
+  console.log(`Backend running on http://0.0.0.0:${process.env.PORT}`);
+});
+ */
+
+const os = require("os");
+
+function getHotspotIP() {
+  const interfaces = os.networkInterfaces();
+
+  for (const name of Object.keys(interfaces)) {
+    for (const net of interfaces[name]) {
+      if (
+        net.family === "IPv4" &&
+        !net.internal &&
+        net.address.startsWith("192.168.137.")
+      ) {
+        return net.address;
+      }
+    }
+  }
+
+  // fallback (if hotspot not found)
+  for (const name of Object.keys(interfaces)) {
+    for (const net of interfaces[name]) {
+      if (net.family === "IPv4" && !net.internal) {
+        return net.address;
+      }
+    }
+  }
+
+  return "Unable to detect IP";
+}
+
+server.listen(process.env.PORT, "0.0.0.0", () => {
+  const ip = getHotspotIP();
+  console.log(`\nBackend running at:\n`);
+  console.log(`http://${ip}:${process.env.PORT}\n`);
 });

@@ -348,12 +348,9 @@
         const token = sessionStorage.getItem("token");
 
         try {
-          const response = await fetch(
-            "http://localhost:3000/api/warden/approved-history",
-            {
-              headers: { Authorization: token },
-            },
-          );
+          const response = await fetch("/api/warden/approved-history", {
+            headers: { Authorization: token },
+          });
 
           if (!response.ok) {
             throw new Error("Failed to fetch history");

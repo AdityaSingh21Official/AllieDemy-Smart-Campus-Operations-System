@@ -300,12 +300,9 @@
       // Load outing status card
       async function loadOutingStatus() {
         try {
-          const res = await fetch(
-            "http://localhost:3000/api/outing/my-status",
-            {
-              headers: { Authorization: token },
-            },
-          );
+          const res = await fetch("/api/outing/my-status", {
+            headers: { Authorization: token },
+          });
           if (!res.ok) return;
           const data = await res.json();
 

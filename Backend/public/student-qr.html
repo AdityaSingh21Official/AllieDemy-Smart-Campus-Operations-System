@@ -246,12 +246,9 @@
       async function loadQR() {
         try {
           // 1️⃣ Fetch approved outing
-          const outingRes = await fetch(
-            "http://localhost:3000/api/outing/my-approved",
-            {
-              headers: { Authorization: token },
-            },
-          );
+          const outingRes = await fetch("/api/outing/my-approved", {
+            headers: { Authorization: token },
+          });
 
           if (!outingRes.ok) {
             throw new Error("No self approved outing yet");
@@ -260,7 +257,7 @@
           const outingData = await outingRes.json();
 
           // 2️⃣ Generate QR
-          const qrRes = await fetch("http://localhost:3000/api/qr/generate", {
+          const qrRes = await fetch("/api/qr/generate", {
             method: "POST",
             headers: {
               "Content-Type": "application/json",

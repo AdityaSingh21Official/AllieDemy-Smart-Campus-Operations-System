@@ -265,12 +265,9 @@
 
       async function loadHistory() {
         try {
-          const res = await fetch(
-            "http://localhost:3000/api/student/outing-history",
-            {
-              headers: { Authorization: token },
-            },
-          );
+          const res = await fetch("/api/student/outing-history", {
+            headers: { Authorization: token },
+          });
           if (!res.ok) throw new Error("Failed");
           const data = await res.json();
 
