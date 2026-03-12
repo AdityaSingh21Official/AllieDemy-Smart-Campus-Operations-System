@@ -39,12 +39,15 @@ exports.generateQR = async (req, res) => {
 /**
  * Guard scans QR
  */
+/**
+ * Guard scans QR - VALIDATE ONLY, don't update DB yet
+ */
 exports.verifyQR = async (req, res) => {
   const { token } = req.body;
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    const { oid, direction } = decoded;
+    const { oid, sid, direction } = decoded;
 
     const [rows] = await pool.query(
       `SELECT 
@@ -60,7 +63,56 @@ exports.verifyQR = async (req, res) => {
     if (rows.length === 0)
       return res.status(404).json({ msg: "Invalid outing" });
 
-    // EXIT scan
+    // Check validity but DON'T update yet
+    if (direction === "OUT") {
+      if (rows[0].exit_time)
+        return res.status(400).json({ msg: "Already exited" });
+    }
+
+    if (direction === "IN") {
+      if (!rows[0].exit_time)
+        return res.status(400).json({ msg: "Exit not recorded yet" });
+      if (rows[0].entry_time)
+        return res.status(400).json({ msg: "Already returned" });
+    }
+
+    // Return student info + token for confirmation
+    res.json({
+      msg: `Valid QR (${direction})`,
+      student: rows[0],
+      direction: direction,
+      token: token, // Send back for confirmation
+    });
+  } catch (err) {
+    console.error("QR Verify Error:", err.message);
+    res.status(401).json({ msg: "QR expired or invalid" });
+  }
+};
+
+/**
+ * Guard confirms scan - NOW update the database
+ */
+exports.confirmScan = async (req, res) => {
+  const { token } = req.body;
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const { oid, direction } = decoded;
+
+    const [rows] = await pool.query(
+      `SELECT so.exit_time, so.entry_time, o.sid
+       FROM self_outing so
+       JOIN outing o ON o.Oid = so.oid
+       WHERE so.oid = ?`,
+      [oid],
+    );
+
+    if (rows.length === 0)
+      return res.status(404).json({ msg: "Invalid outing" });
+
+    const sid = rows[0].sid;
+
+    // Update database
     if (direction === "OUT") {
       if (rows[0].exit_time)
         return res.status(400).json({ msg: "Already exited" });
@@ -68,28 +120,43 @@ exports.verifyQR = async (req, res) => {
       await pool.query(`UPDATE self_outing SET exit_time=NOW() WHERE oid=?`, [
         oid,
       ]);
+
+      // Notify student via socket that they've been marked as EXITED
+      const io = req.app.get("io");
+      const userSockets = req.app.get("userSockets");
+      const socketId = userSockets.get(`student_${sid}`);
+
+      if (socketId) {
+        io.to(socketId).emit("exit-confirmed");
+      }
     }
 
-    // ENTRY scan
     if (direction === "IN") {
       if (!rows[0].exit_time)
         return res.status(400).json({ msg: "Exit not recorded" });
-
       if (rows[0].entry_time)
         return res.status(400).json({ msg: "Already returned" });
 
       await pool.query(`UPDATE self_outing SET entry_time=NOW() WHERE oid=?`, [
         oid,
       ]);
+
+      // Notify student via socket that they've been marked as ENTERED
+      const io = req.app.get("io");
+      const userSockets = req.app.get("userSockets");
+      const socketId = userSockets.get(`student_${sid}`);
+
+      if (socketId) {
+        io.to(socketId).emit("entry-confirmed");
+      }
     }
 
     res.json({
-      msg: `Scan successful (${direction})`,
-      student: rows[0],
-      direction: direction, // ADD THIS LINE
+      msg: `${direction === "OUT" ? "Exit" : "Entry"} confirmed successfully`,
+      direction: direction,
     });
   } catch (err) {
-    console.error("QR Verify Error:", err.message); // Log the actual error
-    res.status(401).json({ msg: "QR expired or invalid: " + err.message });
+    console.error("Confirm Error:", err.message);
+    res.status(401).json({ msg: "Confirmation failed" });
   }
 };

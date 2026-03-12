@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>My Outing QR - Avantika University</title>
     <link rel="stylesheet" href="./src/output.css" />
+    <script src="/socket.io/socket.io.js"></script>
   </head>
 
   <body class="min-h-screen bg-gray-50">
@@ -243,6 +244,39 @@
         }
       });
 
+      // Setup Socket.IO connection
+      const socket = io();
+      const userId = sessionStorage.getItem("userId");
+
+      socket.on("connect", () => {
+        console.log("Socket connected");
+        socket.emit("register", { role: "student", id: userId });
+      });
+
+      // Listen for exit confirmation from guard
+      socket.on("exit-confirmed", () => {
+        console.log("Exit confirmed by guard - reloading QR for entry");
+        document.getElementById("status").textContent =
+          "✅ Exit confirmed! Loading entry QR...";
+        document.getElementById("status").className =
+          "text-sm font-semibold text-green-600 mb-4";
+
+        // Reload QR after 1 second
+        setTimeout(() => {
+          loadQR();
+        }, 1000);
+      });
+
+      // Listen for entry confirmation from guard
+      socket.on("entry-confirmed", () => {
+        console.log("Entry confirmed by guard");
+        document.getElementById("qrImg").classList.add("hidden");
+        document.getElementById("status").textContent =
+          "✅ Entry confirmed! Outing completed.";
+        document.getElementById("status").className =
+          "text-sm font-semibold text-green-600 mb-4";
+      });
+
       async function loadQR() {
         try {
           // 1️⃣ Fetch approved outing
@@ -251,12 +285,37 @@
           });
 
           if (!outingRes.ok) {
-            throw new Error("No self approved outing yet");
+            throw new Error("No approved outing found");
           }
 
           const outingData = await outingRes.json();
 
-          // 2️⃣ Generate QR
+          // 2️⃣ Check current exit/entry status
+          const statusRes = await fetch(`/api/student/outing-history`, {
+            headers: { Authorization: token },
+          });
+
+          const history = await statusRes.json();
+          const currentOuting = history.find((h) => h.Oid === outingData.oid);
+
+          // Determine direction based on exit/entry times
+          let direction = "OUT";
+          let statusMessage = "Scan this QR to EXIT";
+          let statusClass = "text-sm font-semibold text-blue-600 mb-4";
+
+          if (
+            currentOuting &&
+            currentOuting.exit_time &&
+            !currentOuting.entry_time
+          ) {
+            direction = "IN";
+            statusMessage = "Scan this QR to ENTER";
+            statusClass = "text-sm font-semibold text-green-600 mb-4";
+          } else if (currentOuting && currentOuting.entry_time) {
+            throw new Error("Outing already completed");
+          }
+
+          // 3️⃣ Generate QR with appropriate direction
           const qrRes = await fetch("/api/qr/generate", {
             method: "POST",
             headers: {
@@ -265,7 +324,7 @@
             },
             body: JSON.stringify({
               oid: outingData.oid,
-              direction: "OUT",
+              direction: direction,
             }),
           });
 
@@ -274,9 +333,16 @@
 
           document.getElementById("qrImg").src = qrData.qr;
           document.getElementById("qrImg").classList.remove("hidden");
-          document.getElementById("status").textContent = "QR ready";
+          document.getElementById("status").textContent = statusMessage;
+          document.getElementById("status").className = statusClass;
+
+          // Auto-refresh QR every 4 minutes (before 5-min expiry)
+          setTimeout(loadQR, 240000);
         } catch (err) {
           document.getElementById("status").textContent = err.message;
+          document.getElementById("status").className =
+            "text-sm text-red-600 mb-4";
+          document.getElementById("qrImg").classList.add("hidden");
         }
       }
 
