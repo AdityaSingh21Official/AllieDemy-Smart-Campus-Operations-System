@@ -119,6 +119,11 @@
 
     <!-- SCRIPT -->
     <script>
+      const userRole = sessionStorage.getItem("userRole");
+      if (!userRole || (userRole !== "guard" && userRole !== "warden")) {
+        window.location.href = "index.html";
+      }
+
       const video = document.getElementById("video");
       const canvas = document.getElementById("canvas");
       const ctx = canvas.getContext("2d");

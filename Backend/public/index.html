@@ -54,14 +54,7 @@
                     </button>
                     <button
                       type="button"
-                      data-role="warden"
-                      class="role-btn flex-1 py-2 text-sm font-medium bg-white text-gray-700 border-l border-gray-300"
-                    >
-                      Warden
-                    </button>
-                    <button
-                      type="button"
-                      data-role="management"
+                      data-role="admin"
                       class="role-btn flex-1 py-2 text-sm font-medium bg-white text-gray-700 border-l border-gray-300"
                     >
                       Admin
@@ -226,22 +219,22 @@
           window.location.href = "student-dashboard.html";
         });
 
-      // WARDEN / ADMIN LOGIN
+      // ADMIN LOGIN (Warden or Guard)
       document
         .getElementById("loginForm")
         .addEventListener("submit", async (e) => {
           e.preventDefault();
 
-          const email = document.getElementById("username").value;
-          const id = document.getElementById("password").value; // TEMP: using ID as password
+          const username = document.getElementById("username").value;
+          const password = document.getElementById("password").value;
 
           const res = await fetch("/api/auth/login", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              role: selectedRole,
-              email,
-              id,
+              role: "admin",
+              username: username,
+              password: password,
             }),
           });
 
@@ -253,14 +246,17 @@
           }
 
           sessionStorage.setItem("token", data.token);
-          sessionStorage.setItem("userRole", selectedRole);
+          sessionStorage.setItem("userRole", data.actualRole); // warden or guard
           sessionStorage.setItem("userName", data.name);
-          sessionStorage.setItem("userId", data.wid);
+          sessionStorage.setItem("userId", data.id);
 
-          if (selectedRole === "warden") {
+          // Redirect based on actual role
+          if (data.actualRole === "warden") {
             window.location.href = "warden-dashboard.html";
+          } else if (data.actualRole === "guard") {
+            window.location.href = "guard-scanner.html";
           } else {
-            window.location.href = "management-dashboard.html";
+            alert("Unknown role");
           }
         });
     </script>
