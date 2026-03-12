@@ -6,7 +6,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="./src/output.css" />
 
-    <!-- QR scanning library -->
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
   </head>
 
@@ -95,6 +94,8 @@
 
       async function verifyQR(token) {
         try {
+          console.log("Sending token to backend:", token); // DEBUG
+
           const res = await fetch("/api/qr/verify", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -102,25 +103,49 @@
           });
 
           const data = await res.json();
+          console.log("Backend response:", data); // DEBUG
 
           if (!res.ok) {
+            alert("Error: " + (data.msg || "Invalid QR")); // Show error in alert
             statusText.textContent = data.msg || "Invalid QR";
             scanning = true;
             requestAnimationFrame(scanLoop);
             return;
           }
 
-          studentImg.src = "/" + data.student.profile_image;
+          // Use demo image if no profile picture
+          studentImg.src = data.student.profile_image
+            ? "/" + data.student.profile_image
+            : "./imgs/logo.png";
+
           studentName.textContent = data.student.Sname;
           studentId.textContent = "Student ID: " + data.student.sid;
 
+          // Handle direction display
+          const direction = data.direction || "OUT"; // Fallback
           directionText.textContent =
-            data.direction === "OUT" ? "EXIT ALLOWED" : "ENTRY RECORDED";
+            direction === "OUT" ? "✅ EXIT ALLOWED" : "✅ ENTRY RECORDED";
+          directionText.className =
+            direction === "OUT"
+              ? "mt-2 text-sm font-semibold text-green-700"
+              : "mt-2 text-sm font-semibold text-blue-700";
 
           resultBox.classList.remove("hidden");
-          statusText.textContent = "Verification successful";
-        } catch {
-          statusText.textContent = "Server error";
+          statusText.textContent = "✅ Verification successful";
+
+          // Restart scanning after 3 seconds
+          setTimeout(() => {
+            resultBox.classList.add("hidden");
+            statusText.textContent = "Waiting for QR scan...";
+            scanning = true;
+            requestAnimationFrame(scanLoop);
+          }, 3000);
+        } catch (err) {
+          console.error("Verification error:", err); // DEBUG
+          alert("Network error: " + err.message); // Show error in alert
+          statusText.textContent = "Server error - check console";
+          scanning = true; // IMPORTANT: Restart scanning
+          requestAnimationFrame(scanLoop);
         }
       }
     </script>

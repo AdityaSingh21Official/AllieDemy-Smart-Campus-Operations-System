@@ -86,8 +86,10 @@ exports.verifyQR = async (req, res) => {
     res.json({
       msg: `Scan successful (${direction})`,
       student: rows[0],
+      direction: direction, // ADD THIS LINE
     });
   } catch (err) {
-    res.status(401).json({ msg: "QR expired or invalid" });
+    console.error("QR Verify Error:", err.message); // Log the actual error
+    res.status(401).json({ msg: "QR expired or invalid: " + err.message });
   }
 };
