@@ -73,25 +73,26 @@ function loadMobileNav(userType, currentPage) {
         ? "Warden"
         : "Management",
   );
+
   const navHTML = navItems
     .map((item) => {
       const isActive = item.id === currentPage;
       return `
-            <a href="${item.id}.html" class="flex flex-col items-center gap-1 py-2 px-3 rounded-lg ${isActive ? "bg-red-50 text-red-800" : "text-gray-600"}">
-                ${item.icon}
-                <span class="text-xs">${item.label}</span>
-            </a>
-        `;
+        <a href="${item.id}.html" class="flex flex-col items-center justify-center gap-1 py-2 px-2 rounded-lg ${isActive ? "bg-red-50 text-red-800" : "text-gray-600"}">
+          ${item.icon}
+          <span class="text-xs text-center">${item.label}</span>
+        </a>
+      `;
     })
     .join("");
 
   mobileNavContainer.innerHTML = `
-        <div class="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg z-50 text-center">
-            <div class="grid grid-cols-${navItems.length} gap-1 px-2 py-2">
-                ${navHTML}
-            </div>
-        </div>
-    `;
+    <div class="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg z-50">
+      <div class="flex justify-around items-center px-2 py-2">
+        ${navHTML}
+      </div>
+    </div>
+  `;
 }
 
 function getNavItems(userRole) {
@@ -124,6 +125,11 @@ function getNavItems(userRole) {
     return [
       { id: "warden-dashboard", label: "Home", icon: icons.home },
       { id: "outing-approval", label: "Approvals", icon: icons.clipboardCheck },
+      {
+        id: "warden-schedule-settings",
+        label: "Schedule",
+        icon: icons.calendar,
+      },
     ];
   } else if (userRole === "Management") {
     return [

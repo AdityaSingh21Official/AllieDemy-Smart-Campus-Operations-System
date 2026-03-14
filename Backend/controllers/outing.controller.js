@@ -17,6 +17,32 @@ exports.requestOuting = async (req, res) => {
 
     const category = outingCategory.toLowerCase();
 
+    // Validate college outing against schedule
+    // Validate college outing against schedule
+    if (category === "college") {
+      const [scheduleRows] = await pool.query(
+        `SELECT is_enabled, departure_time, return_time
+     FROM college_outing_schedule
+     WHERE outing_date = CURDATE()`,
+      );
+
+      if (scheduleRows.length === 0 || !scheduleRows[0].is_enabled) {
+        return res
+          .status(400)
+          .json({ msg: "College outing is not scheduled for today" });
+      }
+
+      // Check if current time is before departure time
+      const now = new Date();
+      const currentTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:00`;
+      const departureTime = scheduleRows[0].departure_time;
+
+      if (currentTime >= departureTime) {
+        return res.status(400).json({
+          msg: "College outing departure time has passed. Cannot apply now.",
+        });
+      }
+    }
     // Cleanup queries — wrapped so they never block the main flow
     try {
       await pool.query(

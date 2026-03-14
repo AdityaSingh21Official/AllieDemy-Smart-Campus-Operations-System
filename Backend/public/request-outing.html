@@ -123,19 +123,56 @@
           class="bg-white border border-gray-200 rounded-lg p-6"
         >
           <form id="outingForm" class="space-y-5">
+            <!-- Category Selection -->
             <div>
-              <label class="block text-sm font-medium text-gray-900 mb-1"
-                >Category</label
-              >
-              <select
-                id="category"
-                required
-                class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-800"
-              >
-                <option value="">Select</option>
-                <option value="college">College</option>
-                <option value="self">Self</option>
-              </select>
+              <label class="block text-sm font-medium text-gray-700 mb-2">
+                Outing Category
+              </label>
+
+              <div class="space-y-2">
+                <label
+                  class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50"
+                >
+                  <input
+                    type="radio"
+                    name="category"
+                    value="self"
+                    checked
+                    class="w-4 h-4 text-red-600 focus:ring-red-600"
+                  />
+                  <div class="flex-1">
+                    <div class="font-medium text-gray-900">Self Outing</div>
+                    <div class="text-xs text-gray-500">
+                      Individual outing with QR verification
+                    </div>
+                  </div>
+                </label>
+
+                <label
+                  id="collegeOutingOption"
+                  class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50"
+                >
+                  <input
+                    type="radio"
+                    name="category"
+                    value="college"
+                    id="collegeRadio"
+                    class="w-4 h-4 text-red-600 focus:ring-red-600"
+                  />
+                  <div class="flex-1">
+                    <div class="font-medium text-gray-900" id="collegeTitle">
+                      College Outing
+                    </div>
+                    <div class="text-xs text-gray-500" id="collegeDescription">
+                      Group outing via college bus
+                    </div>
+                    <div
+                      class="text-xs font-medium mt-1"
+                      id="collegeTimings"
+                    ></div>
+                  </div>
+                </label>
+              </div>
             </div>
 
             <div>
@@ -585,6 +622,72 @@
       // Listen for outing status changes
       socket.on("outing-update", (data) => {
         checkStatus(); // re-run your existing status check function
+      });
+      // Check college outing availability on page load
+      async function checkCollegeOutingAvailability() {
+        try {
+          const res = await fetch("/api/schedule/check-today");
+          const data = await res.json();
+
+          const collegeRadio = document.getElementById("collegeRadio");
+          const collegeOption = document.getElementById("collegeOutingOption");
+          const collegeTitle = document.getElementById("collegeTitle");
+          const collegeDescription =
+            document.getElementById("collegeDescription");
+          const collegeTimings = document.getElementById("collegeTimings");
+
+          if (!data.available) {
+            // Disable college outing option
+            collegeRadio.disabled = true;
+            collegeOption.classList.remove(
+              "cursor-pointer",
+              "hover:bg-gray-50",
+            );
+            collegeOption.classList.add(
+              "opacity-50",
+              "cursor-not-allowed",
+              "bg-gray-50",
+            );
+            collegeTitle.textContent = "College Outing (Not Available)";
+            collegeDescription.textContent = data.msg;
+            collegeDescription.classList.add("text-red-600", "font-medium");
+            collegeTimings.textContent = "";
+
+            // Prevent selection
+            collegeOption.addEventListener("click", (e) => {
+              e.preventDefault();
+              alert(data.msg);
+            });
+          } else {
+            // Show timings
+            const departureTime = formatTime(data.departure_time);
+            const returnTime = formatTime(data.return_time);
+            collegeTimings.textContent = `Bus Departure: ${departureTime} | Return: ${returnTime}`;
+            collegeTimings.classList.add("text-blue-600");
+          }
+        } catch (err) {
+          console.error("Error checking college outing availability:", err);
+        }
+      }
+
+      // Format time from HH:MM:SS to HH:MM AM/PM
+      function formatTime(timeStr) {
+        if (!timeStr) return "";
+
+        const [hours, minutes] = timeStr.split(":");
+        const hour = parseInt(hours);
+        const ampm = hour >= 12 ? "PM" : "AM";
+        const displayHour = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
+
+        return `${displayHour}:${minutes} ${ampm}`;
+      }
+
+      // Run on page load
+      document.addEventListener("DOMContentLoaded", () => {
+        checkCollegeOutingAvailability();
+
+        // Refresh every minute to update availability
+        setInterval(checkCollegeOutingAvailability, 60000);
       });
     </script>
   </body>

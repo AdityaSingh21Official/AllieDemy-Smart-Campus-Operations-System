@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Schedule Settings - Warden</title>
+    <link rel="stylesheet" href="./src/output.css" />
+  </head>
+
+  <body class="min-h-screen bg-gray-50">
+    <!-- Sidebar -->
+    <div
+      class="hidden lg:block fixed inset-y-0 left-0 w-64 bg-white border-r border-gray-200"
+    >
+      <div class="p-6 border-b border-gray-200">
+        <div class="flex items-center gap-3">
+          <img src="./imgs/logo.png" class="w-12 h-12 rounded-lg" />
+          <div>
+            <div class="font-semibold text-gray-900">Avantika Unified</div>
+            <div class="text-xs text-gray-500">ADMIN - CODE</div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="p-4 space-y-1">
+        <a
+          href="warden-dashboard.html"
+          class="block px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-100"
+        >
+          Dashboard
+        </a>
+        <a
+          href="outing-approval.html"
+          class="block px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-100"
+        >
+          Approvals
+        </a>
+        <a
+          href="history-outing.html"
+          class="block px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-100"
+        >
+          History
+        </a>
+        <a
+          href="warden-schedule-settings.html"
+          class="block px-4 py-2 rounded-lg bg-red-50 text-red-800 font-medium"
+        >
+          Schedule Settings
+        </a>
+      </nav>
+
+      <div class="p-4 border-t border-gray-200">
+        <button
+          onclick="logout()"
+          class="w-full px-4 py-2 text-left text-sm text-gray-600 hover:text-red-800"
+        >
+          Logout
+        </button>
+      </div>
+    </div>
+
+    <!-- Main -->
+    <div class="lg:ml-64 pb-24 lg:pb-8">
+      <!-- Header -->
+      <header
+        class="bg-white border-b border-gray-200 px-4 py-4 lg:px-8 lg:py-6"
+      >
+        <div>
+          <h1 class="text-xl font-semibold text-gray-900">
+            College Outing Schedule
+          </h1>
+          <p class="text-sm text-gray-600">
+            Manage college outing timings for the week
+          </p>
+        </div>
+      </header>
+
+      <!-- Content -->
+      <main class="p-4 lg:p-8">
+        <div class="max-w-3xl mx-auto space-y-6">
+          <!-- Today's Schedule Box -->
+          <section class="bg-white border border-gray-200 rounded-lg p-4">
+            <h2 class="text-sm font-semibold text-gray-900 mb-3">
+              Today's Schedule
+            </h2>
+            <div id="todaySchedule" class="space-y-2 text-sm text-gray-700">
+              <div class="flex justify-between">
+                <span>Date:</span>
+                <span class="font-medium" id="todayDate">Loading...</span>
+              </div>
+              <div class="flex justify-between">
+                <span>Status:</span>
+                <span class="font-medium" id="todayStatus">Loading...</span>
+              </div>
+              <div class="flex justify-between">
+                <span>Departure:</span>
+                <span class="font-medium" id="todayDeparture">—</span>
+              </div>
+              <div class="flex justify-between">
+                <span>Return:</span>
+                <span class="font-medium" id="todayReturn">—</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Default Schedule Info -->
+          <section class="bg-white border border-gray-200 rounded-lg p-4">
+            <h3 class="text-sm font-semibold text-gray-900 mb-2">
+              Default Schedule (if not modified)
+            </h3>
+            <ul class="text-sm text-gray-600 space-y-1">
+              <li>• Monday - Friday: ON, 4:00 PM - 8:00 PM</li>
+              <li>• Saturday: ON, 10:00 AM - 8:00 PM</li>
+              <li>• Sunday: OFF</li>
+            </ul>
+          </section>
+
+          <!-- Weekly Schedule -->
+          <section class="bg-white border border-gray-200 rounded-lg p-4">
+            <h2 class="text-sm font-semibold text-gray-900 mb-3">
+              Next 7 Days Schedule
+            </h2>
+
+            <div id="scheduleList" class="space-y-3">
+              <!-- Schedule items will be loaded here -->
+              <p class="text-sm text-gray-500">Loading...</p>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <!-- Mobile Nav -->
+    <div id="mobileNav"></div>
+
+    <script src="js/components.js"></script>
+    <script>
+      loadMobileNav("warden", "warden-schedule-settings");
+
+      if (
+        !sessionStorage.getItem("userRole") ||
+        sessionStorage.getItem("userRole") !== "warden"
+      ) {
+        window.location.href = "index.html";
+      }
+
+      const token = sessionStorage.getItem("token");
+      let schedules = [];
+
+      function logout() {
+        sessionStorage.clear();
+        window.location.href = "index.html";
+      }
+
+      // Load schedules
+      async function loadSchedules() {
+        try {
+          const res = await fetch("/api/schedule/", {
+            headers: { Authorization: token },
+          });
+
+          if (!res.ok) throw new Error("Failed to load schedules");
+
+          schedules = await res.json();
+          displaySchedules();
+          displayTodaySchedule();
+        } catch (err) {
+          console.error(err);
+          alert("Error loading schedules");
+        }
+      }
+
+      // Display today's schedule in the highlighted box
+      function displayTodaySchedule() {
+        const today = schedules[0];
+        if (!today) return;
+
+        const date = new Date(today.outing_date);
+        document.getElementById("todayDate").textContent = formatDate(date);
+
+        const statusEl = document.getElementById("todayStatus");
+        statusEl.textContent = today.is_enabled ? "ON" : "OFF";
+        statusEl.className = `font-medium ${today.is_enabled ? "text-green-600" : "text-red-600"}`;
+
+        if (today.is_enabled) {
+          document.getElementById("todayDeparture").textContent = formatTime(
+            today.departure_time,
+          );
+          document.getElementById("todayReturn").textContent = formatTime(
+            today.return_time,
+          );
+        } else {
+          document.getElementById("todayDeparture").textContent = "—";
+          document.getElementById("todayReturn").textContent = "—";
+        }
+      }
+
+      // Display all schedules
+      function displaySchedules() {
+        const list = document.getElementById("scheduleList");
+        list.innerHTML = "";
+
+        schedules.forEach((schedule, index) => {
+          const date = new Date(schedule.outing_date);
+          const dayName = getDayName(date);
+          const isToday = index === 0;
+
+          const item = document.createElement("div");
+          item.className = `border border-gray-200 rounded-lg ${isToday ? "bg-red-50" : ""}`;
+          item.id = `schedule-${index}`;
+
+          const statusClass = schedule.is_enabled
+            ? "text-green-600"
+            : "text-red-600";
+          const statusText = schedule.is_enabled ? "ON" : "OFF";
+          const timeText = schedule.is_enabled
+            ? `${formatTime(schedule.departure_time)} - ${formatTime(schedule.return_time)}`
+            : "";
+
+          item.innerHTML = `
+          <!-- Summary View -->
+          <div class="p-4">
+            <div class="flex justify-between items-start">
+              <div class="flex-1">
+                <div class="flex items-center gap-2 mb-1">
+                  <h3 class="font-medium text-gray-900">${formatDate(date)}</h3>
+                  ${isToday ? '<span class="text-xs bg-red-600 text-white px-2 py-0.5 rounded">Today</span>' : ""}
+                </div>
+                <p class="text-sm text-gray-600 mb-2">${dayName}</p>
+                <div class="text-sm">
+                  <span class="font-medium ${statusClass}">${statusText}</span>
+                  ${timeText ? `<span class="text-gray-600 ml-3">${timeText}</span>` : ""}
+                </div>
+              </div>
+              <button 
+                onclick="toggleEdit(${index})"
+                class="px-3 py-1.5 text-sm bg-red-600 text-white rounded-lg hover:bg-red-700">
+                Modify
+              </button>
+            </div>
+          </div>
+
+          <!-- Edit Form (Hidden by default) -->
+          <div id="edit-form-${index}" class="hidden border-t border-gray-200 bg-gray-50 p-4">
+            <div class="space-y-4">
+              <!-- Outing Status -->
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Outing Status</label>
+                <div class="flex gap-4">
+                  <label class="flex items-center gap-2 cursor-pointer">
+                    <input 
+                      type="radio" 
+                      name="status-${index}" 
+                      value="on" 
+                      ${schedule.is_enabled ? "checked" : ""}
+                      onchange="toggleTimeFields(${index}, true)"
+                      class="w-4 h-4 text-red-600">
+                    <span class="text-sm text-gray-700">ON</span>
+                  </label>
+                  <label class="flex items-center gap-2 cursor-pointer">
+                    <input 
+                      type="radio" 
+                      name="status-${index}" 
+                      value="off" 
+                      ${!schedule.is_enabled ? "checked" : ""}
+                      onchange="toggleTimeFields(${index}, false)"
+                      class="w-4 h-4 text-red-600">
+                    <span class="text-sm text-gray-700">OFF</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Time Fields -->
+              <div id="time-fields-${index}" ${!schedule.is_enabled ? 'style="display:none"' : ""}>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Departure Time</label>
+                    <input 
+                      type="time" 
+                      id="departure-${index}" 
+                      value="${schedule.departure_time ? schedule.departure_time.substring(0, 5) : ""}"
+                      class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600">
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Return Time</label>
+                    <input 
+                      type="time" 
+                      id="return-${index}" 
+                      value="${schedule.return_time ? schedule.return_time.substring(0, 5) : ""}"
+                      class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Buttons -->
+              <div class="flex gap-3">
+                <button 
+                  onclick="toggleEdit(${index})"
+                  class="flex-1 px-4 py-2 text-sm bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 font-medium">
+                  Cancel
+                </button>
+                <button 
+                  onclick="saveSchedule(${index})"
+                  class="flex-1 px-4 py-2 text-sm bg-red-600 text-white rounded-lg hover:bg-red-700 font-medium">
+                  Save Changes
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+
+          list.appendChild(item);
+        });
+      }
+
+      // Toggle edit form visibility
+      function toggleEdit(index) {
+        const form = document.getElementById(`edit-form-${index}`);
+        const isHidden = form.classList.contains("hidden");
+
+        // Close all other edit forms
+        document.querySelectorAll('[id^="edit-form-"]').forEach((f) => {
+          f.classList.add("hidden");
+        });
+
+        // Toggle current form
+        if (isHidden) {
+          form.classList.remove("hidden");
+        }
+      }
+
+      // Toggle time fields visibility
+      function toggleTimeFields(index, show) {
+        const timeFields = document.getElementById(`time-fields-${index}`);
+        if (show) {
+          timeFields.style.display = "block";
+        } else {
+          timeFields.style.display = "none";
+        }
+      }
+
+      // Save schedule
+      async function saveSchedule(index) {
+        const schedule = schedules[index];
+        const isEnabled =
+          document.querySelector(`input[name="status-${index}"]:checked`)
+            .value === "on";
+        const departure = document.getElementById(`departure-${index}`).value;
+        const returnTime = document.getElementById(`return-${index}`).value;
+
+        if (isEnabled && (!departure || !returnTime)) {
+          alert("Please enter departure and return times");
+          return;
+        }
+
+        try {
+          const res = await fetch("/api/schedule/update", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: token,
+            },
+            body: JSON.stringify({
+              outing_date: schedule.outing_date,
+              is_enabled: isEnabled,
+              departure_time: isEnabled ? departure + ":00" : null,
+              return_time: isEnabled ? returnTime + ":00" : null,
+            }),
+          });
+
+          const data = await res.json();
+
+          if (!res.ok) {
+            alert(data.msg || "Failed to update schedule");
+            return;
+          }
+
+          alert("Schedule updated successfully!");
+          loadSchedules(); // Reload to show updated data
+        } catch (err) {
+          console.error(err);
+          alert("Error updating schedule");
+        }
+      }
+
+      // Utility functions
+      function formatDate(date) {
+        return date.toLocaleDateString("en-US", {
+          weekday: "short",
+          month: "short",
+          day: "numeric",
+        });
+      }
+
+      function getDayName(date) {
+        return date.toLocaleDateString("en-US", { weekday: "long" });
+      }
+
+      function formatTime(timeStr) {
+        if (!timeStr) return "—";
+        const [hours, minutes] = timeStr.split(":");
+        const h = parseInt(hours);
+        const ampm = h >= 12 ? "PM" : "AM";
+        const h12 = h % 12 || 12;
+        return `${h12}:${minutes} ${ampm}`;
+      }
+
+      // Load on page load
+      loadSchedules();
+    </script>
+  </body>
+</html>
