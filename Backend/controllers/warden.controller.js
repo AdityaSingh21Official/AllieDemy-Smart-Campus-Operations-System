@@ -74,6 +74,10 @@ exports.decideOuting = async (req, res) => {
     }
 
     // (Future) handle college outing here if needed
+    // Handle college outing table
+    if (category === "college") {
+      await pool.query(`INSERT INTO college_outing (oid) VALUES (?)`, [oid]);
+    }
 
     res.json({ msg: `Outing ${finalDecision}` });
 
