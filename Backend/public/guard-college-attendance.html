@@ -20,25 +20,48 @@
           >
         </div>
 
-        <!-- Mode Toggle -->
-        <div class="flex gap-4 mb-4">
-          <button
-            id="boardingModeBtn"
-            class="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg font-medium"
+        <p class="text-sm text-gray-600">Mark students returning on the bus</p>
+      </div>
+
+      <!-- OTP Generation Card (Warden only) -->
+      <div id="otpCard" class="bg-white rounded-xl shadow-sm p-6 mb-6 hidden">
+        <h2 class="text-lg font-semibold text-gray-900 mb-1">
+          Bus Boarding OTP
+        </h2>
+        <p class="text-sm text-gray-500 mb-4">
+          Generate a one-time OTP for students to verify boarding. Available 15
+          minutes before departure up to 30 minutes after.
+        </p>
+
+        <div
+          id="otpDisplay"
+          class="hidden mb-4 p-4 bg-gray-50 border border-gray-200 rounded-xl text-center"
+        >
+          <p class="text-xs text-gray-500 mb-1 uppercase tracking-wide">
+            Current OTP
+          </p>
+          <p
+            id="otpValue"
+            class="text-5xl font-mono font-bold text-red-800 tracking-widest mb-2"
           >
-            Boarding (Going Out)
-          </button>
-          <button
-            id="returnModeBtn"
-            class="flex-1 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg font-medium"
-          >
-            Return (Coming Back)
-          </button>
+            ——
+          </p>
+          <p class="text-sm text-gray-500">
+            Expires in
+            <span id="otpCountdown" class="font-semibold text-red-700"
+              >5:00</span
+            >
+          </p>
         </div>
 
-        <p class="text-sm text-gray-600" id="modeDescription">
-          Mark students boarding the bus
-        </p>
+        <button
+          id="generateOtpBtn"
+          onclick="generateOTP()"
+          class="w-full px-4 py-3 bg-red-700 text-white rounded-lg font-medium hover:bg-red-800 transition-colors"
+        >
+          Generate OTP
+        </button>
+        <p id="otpGenError" class="text-red-600 text-sm mt-2 hidden"></p>
       </div>
 
       <!-- Student List -->
@@ -59,7 +82,7 @@
           id="completeBtn"
           class="w-full mt-6 px-4 py-3 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 disabled:bg-gray-300 disabled:cursor-not-allowed"
         >
-          Complete Boarding Session
+          Complete Return Session
         </button>
       </div>
     </div>
@@ -68,53 +91,23 @@
       const token = sessionStorage.getItem("token");
       const userRole = sessionStorage.getItem("userRole");
 
-      if (!token || userRole !== "guard") {
+      if (!token || (userRole !== "guard" && userRole !== "warden")) {
         window.location.href = "index.html";
       }
 
-      let currentMode = "boarding"; // or "return"
       let students = [];
 
-      const boardingModeBtn = document.getElementById("boardingModeBtn");
-      const returnModeBtn = document.getElementById("returnModeBtn");
-      const modeDescription = document.getElementById("modeDescription");
       const completeBtn = document.getElementById("completeBtn");
       const studentsList = document.getElementById("studentsList");
       const presentCount = document.getElementById("presentCount");
       const totalCount = document.getElementById("totalCount");
 
-      // Toggle mode
-      boardingModeBtn.addEventListener("click", () => {
-        currentMode = "boarding";
-        boardingModeBtn.classList.remove("bg-gray-200", "text-gray-700");
-        boardingModeBtn.classList.add("bg-red-600", "text-white");
-        returnModeBtn.classList.remove("bg-red-600", "text-white");
-        returnModeBtn.classList.add("bg-gray-200", "text-gray-700");
-        modeDescription.textContent = "Mark students boarding the bus";
-        completeBtn.textContent = "Complete Boarding Session";
-        loadStudents();
-      });
-
-      returnModeBtn.addEventListener("click", () => {
-        currentMode = "return";
-        returnModeBtn.classList.remove("bg-gray-200", "text-gray-700");
-        returnModeBtn.classList.add("bg-red-600", "text-white");
-        boardingModeBtn.classList.remove("bg-red-600", "text-white");
-        boardingModeBtn.classList.add("bg-gray-200", "text-gray-700");
-        modeDescription.textContent = "Mark students returning on the bus";
-        completeBtn.textContent = "Complete Return Session";
-        loadStudents();
-      });
-
-      // Load students
       async function loadStudents() {
         try {
           const res = await fetch("/api/college-outing/today-approved", {
             headers: { Authorization: token },
           });
-
           if (!res.ok) throw new Error("Failed to load students");
-
           students = await res.json();
           renderStudents();
         } catch (err) {
@@ -122,7 +115,6 @@
         }
       }
 
-      // Render student list
       function renderStudents() {
         if (students.length === 0) {
           studentsList.innerHTML =
@@ -136,55 +128,41 @@
         let marked = 0;
 
         students.forEach((student) => {
-          const isMarked =
-            currentMode === "boarding"
-              ? student.boarding_status === "boarded"
-              : student.return_status === "returned";
+          const isReturned = student.return_status === "returned";
+          const didNotBoard = student.boarding_status === "absent";
+          const canReturn =
+            student.boarding_status === "boarded" &&
+            student.return_status === "pending";
 
-          if (isMarked) marked++;
-
-          const canMark =
-            currentMode === "boarding"
-              ? student.boarding_status === "pending"
-              : student.boarding_status === "boarded" &&
-                student.return_status === "pending";
-
-          // If student was absent during boarding, they can't return
-          const isAbsent = student.boarding_status === "absent";
+          if (isReturned) marked++;
 
           html += `
-          <div class="flex items-center justify-between p-4 border border-gray-200 rounded-lg ${isMarked ? "bg-green-50" : ""}">
-            <div class="flex items-center gap-3">
-              <img src="${student.profile_image || "./imgs/default-avatar.png"}" 
-                   class="w-12 h-12 rounded-full object-cover border-2 border-gray-200" />
-              <div>
-                <p class="font-semibold text-gray-900">${student.Sname}</p>
-                <p class="text-sm text-gray-600">ID: ${student.sid}</p>
+            <div class="flex items-center justify-between p-4 border border-gray-200 rounded-lg ${isReturned ? "bg-green-50" : ""}">
+              <div class="flex items-center gap-3">
+                <img src="${student.profile_image || "./imgs/default-avatar.png"}"
+                     class="w-12 h-12 rounded-full object-cover border-2 border-gray-200" />
+                <div>
+                  <p class="font-semibold text-gray-900">${student.Sname}</p>
+                  <p class="text-sm text-gray-600">ID: ${student.sid}</p>
+                </div>
               </div>
+              <button
+                onclick="markReturn(${student.Oid})"
+                class="px-4 py-2 rounded-lg font-medium ${
+                  isReturned
+                    ? "bg-green-100 text-green-700 cursor-default"
+                    : didNotBoard
+                      ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+                      : canReturn
+                        ? "bg-blue-600 text-white hover:bg-blue-700"
+                        : "bg-gray-200 text-gray-500 cursor-not-allowed"
+                }"
+                ${!canReturn || didNotBoard ? "disabled" : ""}
+              >
+                ${isReturned ? "✓ Returned" : didNotBoard ? "Did Not Board" : "Mark Returned"}
+              </button>
             </div>
-            <button 
-  onclick="markAttendance(${student.Oid})"
-  class="px-4 py-2 rounded-lg font-medium ${
-    isMarked
-      ? "bg-green-100 text-green-700 cursor-default"
-      : isAbsent && currentMode === "return"
-        ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-        : canMark
-          ? "bg-blue-600 text-white hover:bg-blue-700"
-          : "bg-gray-200 text-gray-500 cursor-not-allowed"
-  }"
-  ${!canMark || (isAbsent && currentMode === "return") ? "disabled" : ""}
->
-  ${
-    isMarked
-      ? "✓ Marked"
-      : isAbsent && currentMode === "return"
-        ? "Did Not Board"
-        : "Mark Present"
-  }
-</button>
-          </div>
-        `;
+          `;
         });
 
         studentsList.innerHTML = html;
@@ -192,15 +170,9 @@
         presentCount.textContent = marked;
       }
 
-      // Mark attendance
-      async function markAttendance(oid) {
+      async function markReturn(oid) {
         try {
-          const endpoint =
-            currentMode === "boarding"
-              ? "/api/college-outing/mark-boarding"
-              : "/api/college-outing/mark-return";
-
-          const res = await fetch(endpoint, {
+          const res = await fetch("/api/college-outing/mark-return", {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -208,58 +180,34 @@
             },
             body: JSON.stringify({ oid }),
           });
-
           if (!res.ok) {
             const data = await res.json();
-            throw new Error(data.msg || "Failed to mark attendance");
+            throw new Error(data.msg || "Failed to mark return");
           }
-
-          // Reload students
           await loadStudents();
         } catch (err) {
           alert("Error: " + err.message);
         }
       }
 
-      // Complete session
       completeBtn.addEventListener("click", async () => {
-        const confirmed = confirm(
-          currentMode === "boarding"
-            ? "Complete boarding? Students not marked will be marked as Unutilized."
-            : "Complete return session?",
-        );
-
-        if (!confirmed) return;
-
+        if (!confirm("Complete return session?")) return;
         try {
-          const endpoint =
-            currentMode === "boarding"
-              ? "/api/college-outing/complete-boarding"
-              : "/api/college-outing/complete-return";
-
-          const res = await fetch(endpoint, {
+          const res = await fetch("/api/college-outing/complete-return", {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
               Authorization: token,
             },
           });
-
           if (!res.ok) throw new Error("Failed to complete session");
-
-          alert(
-            currentMode === "boarding"
-              ? "Boarding completed! Bus can leave."
-              : "Return session completed!",
-          );
-
+          alert("Return session completed!");
           await loadStudents();
         } catch (err) {
           alert("Error: " + err.message);
         }
       });
 
-      // Initial load
       loadStudents();
     </script>
   </body>

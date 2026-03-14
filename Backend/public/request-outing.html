@@ -346,34 +346,82 @@
         </div>
 
         <!-- Approved College Card -->
+        <!-- Approved College Card -->
         <div
           id="approvedCollegeCard"
           class="hidden bg-white border border-gray-200 rounded-lg p-8 text-center"
         >
-          <div
-            class="mx-auto w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mb-2 mt-2"
-          >
-            <svg
-              class="w-8 h-8 text-green-600"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
+          <!-- OTP Entry Section (shown until boarded) -->
+          <div id="collegeOtpSection">
+            <div
+              class="mx-auto w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mb-4 mt-2"
             >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+              <svg
+                class="w-8 h-8 text-green-600"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
+              </svg>
+            </div>
+            <h2 class="text-xl font-semibold text-gray-900 mb-2">
+              College Outing Approved!
+            </h2>
+            <p class="text-sm text-gray-600 mb-6">
+              Enter the OTP shown by the warden when you board the bus to mark
+              yourself as boarded.
+            </p>
+            <div class="max-w-xs mx-auto">
+              <input
+                type="text"
+                id="otpInput"
+                maxlength="6"
+                placeholder="Enter 6-digit OTP"
+                class="w-full text-center text-2xl font-mono border-2 border-gray-300 rounded-lg px-3 py-3 mb-3 focus:outline-none focus:border-red-800 tracking-widest"
               />
-            </svg>
+              <button
+                onclick="submitOTP()"
+                id="otpSubmitBtn"
+                class="w-full bg-red-800 text-white py-2 rounded-lg text-sm font-medium hover:bg-red-900 transition-colors"
+              >
+                Verify &amp; Board Bus
+              </button>
+              <p id="otpError" class="text-red-600 text-sm mt-3 hidden"></p>
+            </div>
           </div>
-          <h2 class="text-xl font-semibold text-gray-900 mb-2">
-            College Outing Approved!
-          </h2>
-          <p class="text-sm text-gray-600 mb-2">
-            Your college outing request has been approved for today. You're good
-            to go.
-          </p>
+
+          <!-- Boarded Section (shown after successful OTP) -->
+          <div id="collegeBoardedSection" class="hidden">
+            <div
+              class="mx-auto w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mb-4 mt-2"
+            >
+              <svg
+                class="w-8 h-8 text-green-600"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M5 13l4 4L19 7"
+                />
+              </svg>
+            </div>
+            <h2 class="text-xl font-semibold text-gray-900 mb-2">
+              Boarded Successfully!
+            </h2>
+            <p class="text-sm text-gray-600">
+              You have been marked as boarded. Enjoy your outing!
+            </p>
+          </div>
         </div>
       </section>
     </main>
@@ -556,6 +604,22 @@
           ) {
             hideAll();
             approvedCollegeCard.classList.remove("hidden");
+            // Show boarded view if already boarded, otherwise show OTP input
+            if (data.boarding_status === "boarded") {
+              document
+                .getElementById("collegeOtpSection")
+                .classList.add("hidden");
+              document
+                .getElementById("collegeBoardedSection")
+                .classList.remove("hidden");
+            } else {
+              document
+                .getElementById("collegeOtpSection")
+                .classList.remove("hidden");
+              document
+                .getElementById("collegeBoardedSection")
+                .classList.add("hidden");
+            }
           } else {
             // none, rejected, completed → show form
             hideAll();
@@ -583,7 +647,9 @@
         .getElementById("outingForm")
         .addEventListener("submit", async (e) => {
           e.preventDefault();
-          const outingCategory = document.getElementById("category").value;
+          const outingCategory = document.querySelector(
+            'input[name="category"]:checked',
+          ).value;
           const destination = document.getElementById("destination").value;
           const outingTime = document.querySelector(
             'input[name="timeSlot"]:checked',
@@ -606,6 +672,53 @@
           await checkStatus();
         });
 
+      async function submitOTP() {
+        const otp = document.getElementById("otpInput").value.trim();
+        const otpError = document.getElementById("otpError");
+        const submitBtn = document.getElementById("otpSubmitBtn");
+
+        if (otp.length !== 6) {
+          otpError.textContent = "Please enter a valid 6-digit OTP.";
+          otpError.classList.remove("hidden");
+          return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Verifying...";
+        otpError.classList.add("hidden");
+
+        try {
+          const res = await fetch("/api/college-outing/verify-otp", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: token,
+            },
+            body: JSON.stringify({ otp }),
+          });
+          const data = await res.json();
+
+          if (!res.ok) {
+            otpError.textContent = data.msg || "OTP verification failed.";
+            otpError.classList.remove("hidden");
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Verify & Board Bus";
+            return;
+          }
+
+          // Success — show boarded view
+          document.getElementById("collegeOtpSection").classList.add("hidden");
+          document
+            .getElementById("collegeBoardedSection")
+            .classList.remove("hidden");
+        } catch (err) {
+          otpError.textContent = "Network error. Please try again.";
+          otpError.classList.remove("hidden");
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Verify & Board Bus";
+        }
+      }
+
       checkStatus();
 
       const socket = io();
@@ -620,8 +733,21 @@
       });
 
       // Listen for outing status changes
-      socket.on("outing-update", (data) => {
-        checkStatus(); // re-run your existing status check function
+      socket.on("outing-update", () => {
+        checkStatus();
+      });
+
+      // OTP expired and student didn't board — revert to form
+      socket.on("otp-expired", () => {
+        checkStatus();
+      });
+
+      // College bus boarding confirmed by warden/OTP
+      socket.on("college-boarded", () => {
+        document.getElementById("collegeOtpSection").classList.add("hidden");
+        document
+          .getElementById("collegeBoardedSection")
+          .classList.remove("hidden");
       });
       // Check college outing availability on page load
       async function checkCollegeOutingAvailability() {

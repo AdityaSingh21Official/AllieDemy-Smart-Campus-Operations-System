@@ -127,6 +127,59 @@
       <!-- Content -->
       <main class="p-4 lg:p-8">
         <div class="max-w-3xl mx-auto space-y-6">
+          <!-- College Bus OTP -->
+          <section
+            id="otpSection"
+            class="bg-white border border-gray-200 rounded-lg p-4 hidden"
+          >
+            <h2 class="text-sm font-semibold text-gray-900 mb-1">
+              College Bus OTP
+            </h2>
+            <p class="text-xs text-gray-500 mb-4">
+              Generate a boarding OTP for students. Available 15 min before
+              departure up to 30 min after.
+            </p>
+
+            <div
+              id="otpDisplay"
+              class="hidden mb-4 p-4 bg-gray-50 border border-gray-200 rounded-lg text-center"
+            >
+              <p class="text-xs text-gray-500 uppercase tracking-wide mb-1">
+                Current OTP
+              </p>
+              <p
+                id="otpValue"
+                class="text-5xl font-mono font-bold text-red-800 tracking-widest mb-2"
+              >
+                ——————
+              </p>
+              <p class="text-xs text-gray-500 mb-3">
+                Expires in
+                <span id="otpCountdown" class="font-semibold text-red-700"
+                  >5:00</span
+                >
+              </p>
+              <button
+                id="cancelOtpBtn"
+                onclick="cancelOTP()"
+                class="px-4 py-1.5 border border-red-300 text-red-700 rounded-lg text-xs font-medium hover:bg-red-50 transition-colors"
+              >
+                Cancel OTP
+              </button>
+              <p id="cancelLockMsg" class="hidden text-xs text-gray-400 mt-1">
+                Cannot cancel — a student has already boarded
+              </p>
+            </div>
+
+            <button
+              id="generateOtpBtn"
+              onclick="generateOTP()"
+              class="w-full px-4 py-2 bg-red-800 text-white rounded-lg text-sm font-medium hover:bg-red-900 transition-colors"
+            >
+              Generate OTP
+            </button>
+            <p id="otpGenError" class="text-red-600 text-xs mt-2 hidden"></p>
+          </section>
           <!-- Overview -->
           <section class="bg-white border border-gray-200 rounded-lg p-4">
             <h2 class="text-sm font-semibold text-gray-900 mb-3">Overview</h2>
@@ -266,6 +319,8 @@
       }
 
       loadDashboard();
+      checkOtpAvailability();
+      loadCurrentOTP();
 
       const socket = io();
 
@@ -279,6 +334,166 @@
         loadOutings(); // on outing-approval.html
         // or
         loadDashboard(); // on warden-dashboard.html
+      });
+      // ── OTP ──────────────────────────────────────────────────────
+
+      async function checkOtpAvailability() {
+        try {
+          const res = await fetch("/api/schedule/check-today");
+          const data = await res.json();
+          if (data.available) {
+            document.getElementById("otpSection").classList.remove("hidden");
+          }
+        } catch (e) {
+          /* silently ignore */
+        }
+      }
+
+      // On page load: restore OTP state if one is already active
+      async function loadCurrentOTP() {
+        try {
+          const res = await fetch("/api/college-outing/current-otp", {
+            headers: { Authorization: token },
+          });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (!data.otp) return;
+
+          document.getElementById("otpSection").classList.remove("hidden");
+          showOTP(data.otp, data.secondsLeft, data.can_cancel);
+        } catch (e) {
+          /* silently ignore */
+        }
+      }
+
+      // Show OTP on screen and start countdown
+      function showOTP(otp, secondsLeft, canCancel) {
+        document.getElementById("otpValue").textContent = otp;
+        document.getElementById("otpDisplay").classList.remove("hidden");
+        document.getElementById("generateOtpBtn").classList.add("hidden");
+        updateCountdown(secondsLeft);
+        setCancelState(canCancel);
+      }
+
+      // Server drives the countdown — no client setInterval needed
+      socket.on("otp-tick", ({ secondsLeft, expired }) => {
+        if (expired) {
+          document.getElementById("otpValue").textContent = "EXPIRED";
+          document.getElementById("otpCountdown").textContent = "0:00";
+          document.getElementById("cancelOtpBtn").classList.add("hidden");
+          document.getElementById("cancelLockMsg").classList.add("hidden");
+        } else {
+          updateCountdown(secondsLeft);
+        }
+      });
+      // Show/hide cancel button based on whether any student has boarded
+      function setCancelState(canCancel) {
+        const cancelBtn = document.getElementById("cancelOtpBtn");
+        const lockMsg = document.getElementById("cancelLockMsg");
+        if (canCancel) {
+          cancelBtn.classList.remove("hidden");
+          lockMsg.classList.add("hidden");
+        } else {
+          cancelBtn.classList.add("hidden");
+          lockMsg.classList.remove("hidden");
+        }
+      }
+
+      async function generateOTP() {
+        const btn = document.getElementById("generateOtpBtn");
+        const errorEl = document.getElementById("otpGenError");
+        errorEl.classList.add("hidden");
+        btn.disabled = true;
+        btn.classList.add("hidden");
+
+        try {
+          const res = await fetch("/api/college-outing/generate-otp", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: token,
+            },
+          });
+          const data = await res.json();
+
+          btn.disabled = false;
+
+          if (!res.ok) {
+            errorEl.textContent = data.msg || "Failed to generate OTP";
+            errorEl.classList.remove("hidden");
+            btn.disabled = false;
+            btn.classList.remove("hidden");
+            setTimeout(() => {
+              errorEl.classList.add("hidden");
+              errorEl.textContent = "";
+            }, 3000);
+            return;
+          }
+
+          // Socket broadcast will trigger showOTP on all wardens
+          // but also update self immediately (server already emits back)
+        } catch (err) {
+          errorEl.textContent = "Network error. Please try again.";
+          errorEl.classList.remove("hidden");
+          btn.disabled = false;
+          btn.textContent = "Generate OTP";
+        }
+      }
+
+      async function cancelOTP() {
+        const cancelBtn = document.getElementById("cancelOtpBtn");
+        cancelBtn.disabled = true;
+        cancelBtn.textContent = "Cancelling...";
+
+        try {
+          const res = await fetch("/api/college-outing/cancel-otp", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: token,
+            },
+          });
+          const data = await res.json();
+
+          if (!res.ok) {
+            alert(data.msg || "Could not cancel OTP");
+            cancelBtn.disabled = false;
+            cancelBtn.textContent = "Cancel OTP";
+            return;
+          }
+          // Socket broadcast will reset UI on all wardens
+        } catch (err) {
+          alert("Network error. Please try again.");
+          cancelBtn.disabled = false;
+          cancelBtn.textContent = "Cancel OTP";
+        }
+      }
+
+      function updateCountdown(seconds) {
+        const m = Math.floor(seconds / 60);
+        const s = String(seconds % 60).padStart(2, "0");
+        document.getElementById("otpCountdown").textContent = `${m}:${s}`;
+      }
+
+      // ── Socket OTP events ─────────────────────────────────────────
+      socket.on("otp-generated", ({ otp, secondsLeft }) => {
+        document.getElementById("otpSection").classList.remove("hidden");
+        document.getElementById("otpGenError").classList.add("hidden");
+        showOTP(otp, secondsLeft, true);
+      });
+
+      socket.on("otp-cancelled", () => {
+        document.getElementById("otpDisplay").classList.add("hidden");
+        document.getElementById("generateOtpBtn").classList.remove("hidden");
+        document.getElementById("generateOtpBtn").disabled = false;
+        document.getElementById("cancelOtpBtn").classList.remove("hidden");
+        document.getElementById("cancelOtpBtn").disabled = false;
+        document.getElementById("cancelOtpBtn").textContent = "Cancel OTP";
+        document.getElementById("cancelLockMsg").classList.add("hidden");
+      });
+
+      socket.on("otp-cancel-locked", () => {
+        setCancelState(false);
       });
     </script>
   </body>

@@ -150,16 +150,16 @@ exports.getMyStatus = async (req, res) => {
   const sid = req.user.sid;
   try {
     const [rows] = await pool.query(
-      `SELECT o.Oid, o.status, o.OutingCategory, so.entry_time
+      `SELECT o.Oid, o.status, o.OutingCategory, so.entry_time, co.boarding_status
        FROM outing o
        LEFT JOIN self_outing so ON so.oid = o.Oid
+       LEFT JOIN college_outing co ON co.oid = o.Oid
        WHERE o.sid = ?
          AND o.outingDate = CURDATE()
        ORDER BY o.Oid DESC
        LIMIT 1`,
       [sid],
     );
-
     if (rows.length === 0) return res.json({ status: "none" });
 
     const o = rows[0];
@@ -175,6 +175,15 @@ exports.getMyStatus = async (req, res) => {
       // self: completed if entry_time exists
       if (category === "self" && o.entry_time) {
         return res.json({ status: "completed", oid: o.Oid, category });
+      }
+      // college: include boarding_status so frontend can show OTP vs boarded view
+      if (category === "college") {
+        return res.json({
+          status: "approved",
+          oid: o.Oid,
+          category,
+          boarding_status: o.boarding_status || "pending",
+        });
       }
       return res.json({ status: "approved", oid: o.Oid, category });
     }
