@@ -35,17 +35,65 @@ cron.schedule("59 23 * * *", async () => {
   }
 });
 
-/* app.get("/", (req, res) => {
-  res.send("Backend is running");
-}); */
+// Auto-insert default college outing schedule at midnight
+cron.schedule("1 0 * * *", async () => {
+  try {
+    const today = new Date();
+    const dateStr = today.toISOString().split("T")[0];
+    const dayOfWeek = today.getDay(); // 0=Sunday, 1=Monday, ..., 6=Saturday
+
+    // Check if schedule already exists for today
+    const [existing] = await pool.query(
+      `SELECT outing_date FROM college_outing_schedule WHERE outing_date = ?`,
+      [dateStr],
+    );
+
+    if (existing.length === 0) {
+      // No entry exists, insert default schedule
+      let defaultSchedule = {
+        is_enabled: true,
+        departure_time: "16:00:00", // 4:00 PM
+        return_time: "20:00:00", // 8:00 PM
+      };
+
+      if (dayOfWeek === 0) {
+        // Sunday - OFF
+        defaultSchedule.is_enabled = false;
+        defaultSchedule.departure_time = "00:00:00";
+        defaultSchedule.return_time = "00:00:00";
+      } else if (dayOfWeek === 6) {
+        // Saturday - 10 AM to 8 PM
+        defaultSchedule.departure_time = "10:00:00";
+        defaultSchedule.return_time = "20:00:00";
+      }
+
+      await pool.query(
+        `INSERT INTO college_outing_schedule (outing_date, is_enabled, departure_time, return_time)
+         VALUES (?, ?, ?, ?)`,
+        [
+          dateStr,
+          defaultSchedule.is_enabled,
+          defaultSchedule.departure_time,
+          defaultSchedule.return_time,
+        ],
+      );
+
+      console.log(
+        `✅ Auto-inserted default schedule for ${dateStr} (${dayOfWeek === 0 ? "Sunday" : dayOfWeek === 6 ? "Saturday" : "Weekday"})`,
+      );
+    } else {
+      console.log(
+        `ℹ️ Schedule already exists for ${dateStr}, skipping auto-insert`,
+      );
+    }
+  } catch (err) {
+    console.error("❌ Error auto-inserting schedule:", err);
+  }
+});
 
 const http = require("http");
 const https = require("https");
-// const selfsigned = require("selfsigned");
 const { Server } = require("socket.io");
-
-// const server = http.createServer(app);
-// const io = new Server(server, { cors: { origin: "*" } });
 
 const fs = require("fs");
 const server = https.createServer(
@@ -57,7 +105,6 @@ const server = https.createServer(
 );
 const io = new Server(server, { cors: { origin: "*" } });
 
-// Map to track userId → socketId
 const userSockets = new Map();
 
 io.on("connection", (socket) => {
@@ -76,18 +123,8 @@ io.on("connection", (socket) => {
   });
 });
 
-// Export so controllers can use it
 app.set("io", io);
 app.set("userSockets", userSockets);
-
-// server.listen(process.env.PORT, () => {
-//   console.log(`Backend running on http://localhost:${process.env.PORT}`);
-// });
-
-/* server.listen(process.env.PORT, "0.0.0.0", () => {
-  console.log(`Backend running on http://0.0.0.0:${process.env.PORT}`);
-});
- */
 
 const os = require("os");
 
@@ -106,7 +143,6 @@ function getHotspotIP() {
     }
   }
 
-  // fallback (if hotspot not found)
   for (const name of Object.keys(interfaces)) {
     for (const net of interfaces[name]) {
       if (net.family === "IPv4" && !net.internal) {

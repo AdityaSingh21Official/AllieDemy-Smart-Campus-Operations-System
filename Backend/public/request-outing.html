@@ -377,18 +377,18 @@
               Enter the OTP shown by the warden when you board the bus to mark
               yourself as boarded.
             </p>
-            <div class="max-w-xs mx-auto">
+            <div class="flex flex-col items-center gap-3">
               <input
                 type="text"
                 id="otpInput"
                 maxlength="6"
                 placeholder="Enter 6-digit OTP"
-                class="w-full text-center text-2xl font-mono border-2 border-gray-300 rounded-lg px-3 py-3 mb-3 focus:outline-none focus:border-red-800 tracking-widest"
+                class="w-40 text-center text-xl font-mono border-2 border-gray-300 rounded-lg p-2 focus:outline-none focus:border-red-800 tracking-widest"
               />
               <button
                 onclick="submitOTP()"
                 id="otpSubmitBtn"
-                class="w-full bg-red-800 text-white py-2 rounded-lg text-sm font-medium hover:bg-red-900 transition-colors"
+                class="w-lg bg-red-800 text-white p-2 mb-2 rounded-lg text-sm font-medium hover:bg-red-900 transition-colors"
               >
                 Verify &amp; Board Bus
               </button>
