@@ -1,16 +1,24 @@
 const pool = require("../db");
+
 /**
- * Get schedule for next 7 days (with defaults applied)
+ * Get schedule for TODAY + next 6 days (total 7 days, starting from today)
  */
 exports.getSchedule = async (req, res) => {
   try {
     const schedules = [];
 
+    // Get today's date from MySQL (no timezone issues)
+    const [[{ today }]] = await pool.query(`SELECT CURDATE() as today`);
+
     for (let i = 0; i < 7; i++) {
-      const date = new Date();
-      date.setDate(date.getDate() + i);
-      const dateStr = date.toISOString().split("T")[0];
-      const dayOfWeek = date.getDay(); // 0=Sunday, 1=Monday, ..., 6=Saturday
+      // Calculate date using MySQL date arithmetic
+      const [[{ dateStr, dayOfWeek }]] = await pool.query(
+        `SELECT 
+          DATE_ADD(?, INTERVAL ? DAY) as dateStr,
+          DAYOFWEEK(DATE_ADD(?, INTERVAL ? DAY)) - 1 as dayOfWeek`,
+        [today, i, today, i],
+      );
+      // dayOfWeek: 0=Sunday, 1=Monday, ..., 6=Saturday
 
       // Check if there's an explicit schedule in DB
       const [rows] = await pool.query(
@@ -28,7 +36,7 @@ exports.getSchedule = async (req, res) => {
       if (rows.length > 0) {
         // Use explicit schedule from DB (date already formatted as string)
         schedules.push({
-          outing_date: rows[0].outing_date, // Already a string from DATE_FORMAT
+          outing_date: rows[0].outing_date,
           is_enabled: rows[0].is_enabled,
           departure_time: rows[0].departure_time,
           return_time: rows[0].return_time,
@@ -36,7 +44,7 @@ exports.getSchedule = async (req, res) => {
       } else {
         // Apply default schedule based on day of week
         let defaultSchedule = {
-          outing_date: dateStr, // Keep as string
+          outing_date: dateStr,
           is_enabled: true,
           departure_time: "16:00:00", // 4:00 PM
           return_time: "20:00:00", // 8:00 PM

@@ -36,59 +36,9 @@ cron.schedule("59 23 * * *", async () => {
 });
 
 // Auto-insert default college outing schedule at midnight
+// Auto-insert default college outing schedule at midnight
 cron.schedule("1 0 * * *", async () => {
-  try {
-    const today = new Date();
-    const dateStr = today.toISOString().split("T")[0];
-    const dayOfWeek = today.getDay(); // 0=Sunday, 1=Monday, ..., 6=Saturday
-
-    // Check if schedule already exists for today
-    const [existing] = await pool.query(
-      `SELECT outing_date FROM college_outing_schedule WHERE outing_date = ?`,
-      [dateStr],
-    );
-
-    if (existing.length === 0) {
-      // No entry exists, insert default schedule
-      let defaultSchedule = {
-        is_enabled: true,
-        departure_time: "16:00:00", // 4:00 PM
-        return_time: "20:00:00", // 8:00 PM
-      };
-
-      if (dayOfWeek === 0) {
-        // Sunday - OFF
-        defaultSchedule.is_enabled = false;
-        defaultSchedule.departure_time = "00:00:00";
-        defaultSchedule.return_time = "00:00:00";
-      } else if (dayOfWeek === 6) {
-        // Saturday - 10 AM to 8 PM
-        defaultSchedule.departure_time = "10:00:00";
-        defaultSchedule.return_time = "20:00:00";
-      }
-
-      await pool.query(
-        `INSERT INTO college_outing_schedule (outing_date, is_enabled, departure_time, return_time)
-         VALUES (?, ?, ?, ?)`,
-        [
-          dateStr,
-          defaultSchedule.is_enabled,
-          defaultSchedule.departure_time,
-          defaultSchedule.return_time,
-        ],
-      );
-
-      console.log(
-        `✅ Auto-inserted default schedule for ${dateStr} (${dayOfWeek === 0 ? "Sunday" : dayOfWeek === 6 ? "Saturday" : "Weekday"})`,
-      );
-    } else {
-      console.log(
-        `ℹ️ Schedule already exists for ${dateStr}, skipping auto-insert`,
-      );
-    }
-  } catch (err) {
-    console.error("❌ Error auto-inserting schedule:", err);
-  }
+  await ensureTodaySchedule();
 });
 
 // Auto-mark students as late/absent if not returned by 10 PM
@@ -136,6 +86,64 @@ cron.schedule("0 22 * * *", async () => {
     console.error("❌ Error marking late students:", err);
   }
 });
+
+// Function to ensure today's schedule exists (runs on startup and at midnight)
+async function ensureTodaySchedule() {
+  try {
+    // Get today's date from MySQL to avoid timezone issues
+    const [[{ today: dateStr, dayOfWeek }]] = await pool.query(
+      `SELECT CURDATE() as today, DAYOFWEEK(CURDATE()) - 1 as dayOfWeek`,
+    );
+    // dayOfWeek: 0=Sunday, 1=Monday, ..., 6=Saturday
+
+    // Check if schedule already exists for today
+    const [existing] = await pool.query(
+      `SELECT outing_date FROM college_outing_schedule WHERE outing_date = ?`,
+      [dateStr],
+    );
+
+    if (existing.length === 0) {
+      // No entry exists, insert default schedule
+      let defaultSchedule = {
+        is_enabled: true,
+        departure_time: "16:00:00", // 4:00 PM
+        return_time: "20:00:00", // 8:00 PM
+      };
+
+      if (dayOfWeek === 0) {
+        // Sunday - OFF
+        defaultSchedule.is_enabled = false;
+        defaultSchedule.departure_time = "00:00:00";
+        defaultSchedule.return_time = "00:00:00";
+      } else if (dayOfWeek === 6) {
+        // Saturday - 10 AM to 8 PM
+        defaultSchedule.departure_time = "10:00:00";
+        defaultSchedule.return_time = "20:00:00";
+      }
+
+      await pool.query(
+        `INSERT INTO college_outing_schedule (outing_date, is_enabled, departure_time, return_time)
+         VALUES (?, ?, ?, ?)`,
+        [
+          dateStr,
+          defaultSchedule.is_enabled,
+          defaultSchedule.departure_time,
+          defaultSchedule.return_time,
+        ],
+      );
+
+      console.log(
+        `✅ Auto-inserted default schedule for ${dateStr} (${dayOfWeek === 0 ? "Sunday" : dayOfWeek === 6 ? "Saturday" : "Weekday"})`,
+      );
+    } else {
+      console.log(
+        `ℹ️ Schedule already exists for ${dateStr}, no insert needed`,
+      );
+    }
+  } catch (err) {
+    console.error("❌ Error ensuring today's schedule:", err);
+  }
+}
 
 const http = require("http");
 const https = require("https");
@@ -204,4 +212,6 @@ server.listen(process.env.PORT, "0.0.0.0", () => {
   const ip = getHotspotIP();
   console.log(`\nBackend running at:\n`);
   console.log(`https://${ip}:${process.env.PORT}\n`);
+
+  ensureTodaySchedule();
 });

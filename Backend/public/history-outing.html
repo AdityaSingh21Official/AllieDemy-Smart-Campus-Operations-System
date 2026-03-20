@@ -120,7 +120,7 @@
         <div class="max-w-6xl mx-auto space-y-6">
           <!-- Filters -->
           <section class="bg-white border border-gray-200 rounded-lg p-4">
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 text-sm">
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-4 text-sm">
               <div class="relative">
                 <input
                   id="dateFilter"
@@ -145,6 +145,15 @@
                 <option value="">All Time Slots</option>
                 <option value="day">Day</option>
                 <option value="night">Night</option>
+              </select>
+
+              <select
+                id="statusFilter"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg"
+              >
+                <option value="">All Status</option>
+                <option value="ontime">On time</option>
+                <option value="late">Late</option>
               </select>
 
               <input
@@ -182,10 +191,11 @@
                   <th class="px-4 py-3 text-left">ID</th>
                   <th class="px-4 py-3 text-left">Type</th>
                   <th class="px-4 py-3 text-left">Date</th>
-                  <th class="px-4 py-3 text-left">Time</th>
+                  <th class="px-4 py-3 text-left">Time Slot</th>
                   <th class="px-4 py-3 text-left">Destination</th>
                   <th class="px-4 py-3 text-left">Exit Time</th>
                   <th class="px-4 py-3 text-left">Entry Time</th>
+                  <th class="px-4 py-3 text-left">Status</th>
                 </tr>
               </thead>
               <tbody id="historyTableBody" class="divide-y divide-gray-100">
@@ -234,15 +244,15 @@
       const dateFilter = document.getElementById("dateFilter");
       const typeFilter = document.getElementById("typeFilter");
       const timeSlotFilter = document.getElementById("timeSlotFilter");
+      const statusFilter = document.getElementById("statusFilter");
       const nameFilter = document.getElementById("nameFilter");
       const clearFiltersBtn = document.getElementById("clearFiltersBtn");
-      // const datePlaceholder = document.getElementById("datePlaceholder");
-
-      dateFilter.addEventListener("change", applyFilters);
 
       // Add event listeners to filters
+      dateFilter.addEventListener("change", applyFilters);
       typeFilter.addEventListener("change", applyFilters);
       timeSlotFilter.addEventListener("change", applyFilters);
+      statusFilter.addEventListener("change", applyFilters);
       nameFilter.addEventListener("input", applyFilters);
       clearFiltersBtn.addEventListener("click", clearFilters);
 
@@ -251,9 +261,41 @@
         dateFilter.value = "";
         typeFilter.value = "";
         timeSlotFilter.value = "";
+        statusFilter.value = "";
         nameFilter.value = "";
-        // updateDatePlaceholder();
         applyFilters();
+      }
+
+      // Format datetime to readable format (only date and time)
+      function formatDateTime(datetime) {
+        if (!datetime) return "N/A";
+        const date = new Date(datetime);
+        const dateStr = date.toLocaleDateString("en-GB", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        });
+        const timeStr = date.toLocaleTimeString("en-US", {
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: true,
+        });
+        return `${dateStr} ${timeStr}`;
+      }
+
+      // Determine status based on outing data
+      function getStatus(outing) {
+        const category = outing.OutingCategory.toLowerCase();
+
+        if (category === "self") {
+          // Check self_status
+          return outing.self_status === "late" ? "Late" : "On time";
+        } else if (category === "college") {
+          // Check return_status
+          return outing.return_status === "late" ? "Late" : "On time";
+        }
+
+        return "On time";
       }
 
       // Apply all filters
@@ -264,7 +306,6 @@
         if (dateFilter.value) {
           const selectedDate = dateFilter.value; // Format: YYYY-MM-DD
           filteredOutings = filteredOutings.filter((outing) => {
-            // Get the date part from MySQL datetime
             const outingDateStr = outing.outingDate.split("T")[0];
             return outingDateStr === selectedDate;
           });
@@ -286,6 +327,19 @@
               outing.OutingTime.toLowerCase() ===
               timeSlotFilter.value.toLowerCase(),
           );
+        }
+
+        // Filter by status
+        if (statusFilter.value) {
+          filteredOutings = filteredOutings.filter((outing) => {
+            const status = getStatus(outing);
+            if (statusFilter.value === "ontime") {
+              return status === "On time";
+            } else if (statusFilter.value === "late") {
+              return status === "Late";
+            }
+            return true;
+          });
         }
 
         // Filter by student name
@@ -318,18 +372,36 @@
 
         if (outings.length === 0) {
           tbody.innerHTML = `
-            <tr>
-              <td colspan="8" class="px-4 py-8 text-center text-gray-500">
-                No outings found matching the filters
-              </td>
-            </tr>
-          `;
+        <tr>
+          <td colspan="9" class="px-4 py-8 text-center text-gray-500">
+            No outings found matching the filters
+          </td>
+        </tr>
+      `;
           return;
         }
 
         tbody.innerHTML = outings
-          .map(
-            (outing) => `
+          .map((outing) => {
+            const category = outing.OutingCategory.toLowerCase();
+
+            // Get correct exit and entry times based on category
+            let exitTime, entryTime;
+            if (category === "self") {
+              exitTime = outing.self_exit_time;
+              entryTime = outing.self_entry_time;
+            } else if (category === "college") {
+              exitTime = outing.college_exit_time;
+              entryTime = outing.college_entry_time;
+            }
+
+            const status = getStatus(outing);
+            const statusClass =
+              status === "Late"
+                ? "text-orange-600 font-semibold"
+                : "text-green-600";
+
+            return `
           <tr>
             <td class="px-4 py-3">${outing.Sname}</td>
             <td class="px-4 py-3 text-gray-500">${outing.sid}</td>
@@ -337,15 +409,18 @@
             <td class="px-4 py-3">${new Date(outing.outingDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</td>
             <td class="px-4 py-3">${outing.OutingTime}</td>
             <td class="px-4 py-3">${outing.destination}</td>
-            <td class="px-4 py-3 text-gray-600">
-              ${outing.exit_time || "N/A"}
+            <td class="px-4 py-3 text-gray-600 text-xs">
+              ${formatDateTime(exitTime)}
             </td>
-            <td class="px-4 py-3 text-gray-600">
-              ${outing.entry_time || "N/A"}
+            <td class="px-4 py-3 text-gray-600 text-xs">
+              ${formatDateTime(entryTime)}
+            </td>
+            <td class="px-4 py-3 ${statusClass}">
+              ${status}
             </td>
           </tr>
-        `,
-          )
+        `;
+          })
           .join("");
       }
 
@@ -370,12 +445,12 @@
         } catch (error) {
           console.error("Error loading history:", error);
           document.getElementById("historyTableBody").innerHTML = `
-            <tr>
-              <td colspan="8" class="px-4 py-8 text-center text-red-500">
-                Error loading history. Please try again.
-              </td>
-            </tr>
-          `;
+        <tr>
+          <td colspan="9" class="px-4 py-8 text-center text-red-500">
+            Error loading history. Please try again.
+          </td>
+        </tr>
+      `;
           document.getElementById("resultsCount").textContent =
             "Error loading data";
         }
