@@ -119,6 +119,7 @@ exports.getApprovedOutingsHistory = async (req, res) => {
     so.exit_time AS self_exit_time,
     so.entry_time AS self_entry_time,
     so.approval_status,
+    so.status AS self_status,
     co.boarding_status,
     co.return_status,
     co.exit_time AS college_exit_time,
@@ -163,6 +164,64 @@ exports.getDashboardStats = async (req, res) => {
       pending,
       currentlyOut,
       recentActivity: recent[0],
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+// Get late students (students marked late at 10 PM or who returned late)
+exports.getLateStudents = async (req, res) => {
+  // Allow both warden and guard
+  if (req.user.role !== "warden" && req.user.role !== "guard") {
+    return res.status(403).json({ msg: "Access denied" });
+  }
+
+  try {
+    // Get self outings marked as late
+    const [selfLate] = await pool.query(`
+      SELECT 
+        s.sid,
+        s.Sname,
+        s.SoffEmail,
+        'self' AS outing_type,
+        so.exit_time,
+        so.entry_time,
+        so.status,
+        o.outingDate
+      FROM outing o
+      JOIN student s ON o.sid = s.sid
+      JOIN self_outing so ON o.Oid = so.oid
+      WHERE o.OutingCategory = 'self'
+        AND o.outingDate = CURDATE()
+        AND so.status = 'late'
+      ORDER BY s.Sname ASC
+    `);
+
+    // Get college outings marked as late
+    const [collegeLate] = await pool.query(`
+      SELECT 
+        s.sid,
+        s.Sname,
+        s.SoffEmail,
+        'college' AS outing_type,
+        co.exit_time,
+        co.entry_time,
+        co.return_status AS status,
+        o.outingDate
+      FROM outing o
+      JOIN student s ON o.sid = s.sid
+      JOIN college_outing co ON o.Oid = co.oid
+      WHERE o.OutingCategory = 'college'
+        AND o.outingDate = CURDATE()
+        AND co.return_status = 'late'
+      ORDER BY s.Sname ASC
+    `);
+
+    res.json({
+      self: selfLate,
+      college: collegeLate,
+      total: selfLate.length + collegeLate.length,
     });
   } catch (err) {
     res.status(500).json({ error: err.message });

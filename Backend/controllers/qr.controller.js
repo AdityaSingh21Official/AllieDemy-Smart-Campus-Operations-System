@@ -40,6 +40,10 @@ exports.generateQR = async (req, res) => {
       if (rows[0].boarding_status !== "boarded") {
         return res.status(403).json({ msg: "You must be boarded first" });
       }
+      // Allow QR generation even if marked as 'late' - they still need to scan to record entry time
+      if (rows[0].return_status === "returned") {
+        return res.status(403).json({ msg: "Already returned" });
+      }
     } else {
       return res.status(403).json({ msg: "Invalid outing category" });
     }
@@ -104,12 +108,13 @@ exports.verifyQR = async (req, res) => {
           return res.status(400).json({ msg: "Exit not recorded yet" });
         if (rows[0].entry_time)
           return res.status(400).json({ msg: "Already returned" });
-      } else if (category === "college") {
-        if (rows[0].boarding_status !== "boarded")
-          return res.status(400).json({ msg: "Not marked as boarded" });
-        if (rows[0].return_status === "returned")
-          return res.status(400).json({ msg: "Already returned" });
       }
+    } else if (category === "college") {
+      if (rows[0].boarding_status !== "boarded")
+        return res.status(400).json({ msg: "Not marked as boarded" });
+      // Allow scanning even if marked as 'late' - need to record entry time
+      if (rows[0].return_status === "returned")
+        return res.status(400).json({ msg: "Already returned" });
     }
 
     // Return student info + token for confirmation
@@ -136,7 +141,8 @@ exports.confirmScan = async (req, res) => {
     const { oid, direction } = decoded;
 
     const [rows] = await pool.query(
-      `SELECT so.exit_time, so.entry_time, o.sid, o.OutingCategory,
+      `SELECT so.exit_time, so.entry_time, so.status as self_status, 
+              o.sid, o.OutingCategory,
               co.boarding_status, co.return_status
        FROM outing o
        LEFT JOIN self_outing so ON o.Oid = so.oid
@@ -154,7 +160,7 @@ exports.confirmScan = async (req, res) => {
     // Check if current time is after 10 PM
     const now = new Date();
     const currentTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:00`;
-    const isLate = currentTime > "20:37:00";
+    const isAfter10PM = currentTime > "22:00:00";
 
     // Update database
     if (direction === "OUT") {
@@ -164,9 +170,10 @@ exports.confirmScan = async (req, res) => {
       if (rows[0].exit_time)
         return res.status(400).json({ msg: "Already exited" });
 
-      await pool.query(`UPDATE self_outing SET exit_time=NOW() WHERE oid=?`, [
-        oid,
-      ]);
+      await pool.query(
+        `UPDATE self_outing SET exit_time=NOW(), status='exited' WHERE oid=?`,
+        [oid],
+      );
 
       // Notify student via socket that they've been marked as EXITED
       const io = req.app.get("io");
@@ -185,77 +192,19 @@ exports.confirmScan = async (req, res) => {
         if (rows[0].entry_time)
           return res.status(400).json({ msg: "Already returned" });
 
-        // If returning late (after 10 PM), check if already marked absent
-        if (isLate) {
-          // Student is returning late - mark as 'late' entry
-          await pool.query(
-            `UPDATE self_outing SET entry_time=NOW() WHERE oid=?`,
-            [oid],
-          );
-
-          // Notify with late message
-          const io = req.app.get("io");
-          const userSockets = req.app.get("userSockets");
-          const socketId = userSockets.get(`student_${sid}`);
-
-          if (socketId) {
-            io.to(socketId).emit("entry-confirmed-late");
-          }
-
-          return res.json({
-            msg: "Late entry confirmed (after 10 PM)",
-            direction: direction,
-            late: true,
-          });
+        // Determine status based on time and current status
+        let newStatus = "returned";
+        if (rows[0].self_status === "late") {
+          // Was already marked late, keep as late but record entry time
+          newStatus = "late";
+        } else if (isAfter10PM) {
+          // Returning after 10 PM for the first time
+          newStatus = "late";
         }
 
         await pool.query(
-          `UPDATE self_outing SET entry_time=NOW() WHERE oid=?`,
-          [oid],
-        );
-
-        // Notify student via socket that they've been marked as ENTERED
-        const io = req.app.get("io");
-        const userSockets = req.app.get("userSockets");
-        const socketId = userSockets.get(`student_${sid}`);
-
-        if (socketId) {
-          io.to(socketId).emit("entry-confirmed");
-        }
-      } else if (category === "college") {
-        if (rows[0].boarding_status !== "boarded")
-          return res.status(400).json({ msg: "Not marked as boarded" });
-        if (rows[0].return_status === "returned")
-          return res.status(400).json({ msg: "Already returned" });
-
-        // If returning late (after 10 PM)
-        if (isLate) {
-          await pool.query(
-            `UPDATE college_outing 
-         SET return_status='late', entry_time=NOW() 
-         WHERE oid=?`,
-            [oid],
-          );
-
-          // Notify student via socket
-          const io = req.app.get("io");
-          const userSockets = req.app.get("userSockets");
-          const socketId = userSockets.get(`student_${sid}`);
-
-          if (socketId) {
-            io.to(socketId).emit("college-return-confirmed-late");
-          }
-
-          return res.json({
-            msg: "Late return confirmed (after 10 PM)",
-            direction: direction,
-            late: true,
-          });
-        }
-
-        await pool.query(
-          `UPDATE college_outing SET return_status='returned', entry_time=NOW() WHERE oid=?`,
-          [oid],
+          `UPDATE self_outing SET entry_time=NOW(), status=? WHERE oid=?`,
+          [newStatus, oid],
         );
 
         // Notify student via socket
@@ -264,7 +213,63 @@ exports.confirmScan = async (req, res) => {
         const socketId = userSockets.get(`student_${sid}`);
 
         if (socketId) {
-          io.to(socketId).emit("college-return-confirmed");
+          if (newStatus === "late") {
+            io.to(socketId).emit("entry-confirmed-late");
+          } else {
+            io.to(socketId).emit("entry-confirmed");
+          }
+        }
+
+        if (newStatus === "late") {
+          return res.json({
+            msg: "Late entry confirmed (after 10 PM)",
+            direction: direction,
+            late: true,
+          });
+        }
+      } else if (category === "college") {
+        if (rows[0].boarding_status !== "boarded")
+          return res.status(400).json({ msg: "Not marked as boarded" });
+        // Check entry_time instead of status - late students haven't actually scanned yet
+        if (rows[0].entry_time)
+          return res.status(400).json({ msg: "Already returned" });
+
+        // Determine status based on current return_status
+        let newStatus = "returned";
+        if (rows[0].return_status === "late") {
+          // Was already marked late by cron
+          newStatus = "late";
+        } else if (isAfter10PM) {
+          // Returning after 10 PM for the first time
+          newStatus = "late";
+        }
+
+        await pool.query(
+          `UPDATE college_outing 
+           SET return_status=?, entry_time=NOW() 
+           WHERE oid=?`,
+          [newStatus, oid],
+        );
+
+        // Notify student via socket
+        const io = req.app.get("io");
+        const userSockets = req.app.get("userSockets");
+        const socketId = userSockets.get(`student_${sid}`);
+
+        if (socketId) {
+          if (newStatus === "late") {
+            io.to(socketId).emit("college-return-confirmed-late");
+          } else {
+            io.to(socketId).emit("college-return-confirmed");
+          }
+        }
+
+        if (newStatus === "late") {
+          return res.json({
+            msg: "Late return confirmed (after 10 PM)",
+            direction: direction,
+            late: true,
+          });
         }
       }
     }

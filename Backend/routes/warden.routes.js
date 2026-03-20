@@ -13,5 +13,6 @@ router.get(
 );
 
 router.get("/dashboard-stats", auth("warden"), controller.getDashboardStats);
+router.get("/late-students", auth(), controller.getLateStudents);
 
 module.exports = router;

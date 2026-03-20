@@ -341,21 +341,25 @@
           if (category === "college") {
             // College outings only generate QR for RETURN (direction: IN)
             const boardingStatus = statusData.boarding_status;
+            const returnStatus = statusData.return_status || "pending";
 
             if (boardingStatus !== "boarded") {
               throw new Error("You must board the bus first using OTP");
             }
 
-            // Fetch full history to check return_status
-            const historyRes = await fetch(`/api/student/outing-history`, {
-              headers: { Authorization: token },
-            });
-            const history = await historyRes.json();
-            const currentOuting = history.find((h) => h.Oid === oid);
+            // If already returned (has entry_time), don't allow QR generation
+            if (returnStatus === "returned" || returnStatus === "late") {
+              // Double-check with history if they actually have entry_time
+              const historyRes = await fetch(`/api/student/outing-history`, {
+                headers: { Authorization: token },
+              });
+              const history = await historyRes.json();
+              const currentOuting = history.find((h) => h.Oid === oid);
 
-            // Check if already returned (this should ideally come from college_outing table)
-            // But since history doesn't show return_status, we'll just generate the QR
-            // The backend will validate if already returned
+              if (currentOuting && currentOuting.entry_time) {
+                throw new Error("Outing already completed");
+              }
+            }
 
             // Generate QR for ENTRY (return)
             const qrRes = await fetch("/api/qr/generate", {
@@ -373,18 +377,26 @@
             const qrData = await qrRes.json();
             if (!qrRes.ok) throw new Error(qrData.msg);
 
+            // Use database status to determine message (not current time)
+            let statusMessage =
+              "Scan this QR to ENTER (Return from College Outing)";
+            let statusClass = "text-sm font-semibold text-green-600 mb-4";
+
+            if (returnStatus === "late") {
+              statusMessage =
+                "⚠️ LATE RETURN - Scan this QR to enter (Marked late by system)";
+              statusClass = "text-sm font-semibold text-orange-600 mb-4";
+            }
+
             document.getElementById("qrImg").src = qrData.qr;
             document.getElementById("qrImg").classList.remove("hidden");
-            document.getElementById("status").textContent =
-              "Scan this QR to ENTER (Return from College Outing)";
-            document.getElementById("status").className =
-              "text-sm font-semibold text-green-600 mb-4";
+            document.getElementById("status").textContent = statusMessage;
+            document.getElementById("status").className = statusClass;
 
             // Auto-refresh QR every 4 minutes (before 5-min expiry)
             setTimeout(loadQR, 240000);
             return;
           }
-
           // ====== SELF OUTING LOGIC (existing) ======
           if (category === "self") {
             // Fetch history to check exit/entry times

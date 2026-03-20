@@ -181,19 +181,25 @@ exports.getMyStatus = async (req, res) => {
       }
       // COLLEGE: completed if return_status is 'returned', 'late', or 'absent'
       if (category === "college") {
-        if (
-          o.return_status === "returned" ||
-          o.return_status === "late" ||
-          o.return_status === "absent"
-        ) {
+        // Check if they have actually returned (entry_time exists)
+        // We need to query college_outing table to get entry_time
+        const [coRows] = await pool.query(
+          `SELECT entry_time FROM college_outing WHERE oid = ?`,
+          [o.Oid],
+        );
+
+        // If entry_time exists, they've completed the outing
+        if (coRows.length > 0 && coRows[0].entry_time) {
           return res.json({ status: "completed", oid: o.Oid, category });
         }
-        // Still active - include boarding_status so frontend can show OTP vs boarded view
+
+        // Still active - include boarding_status AND return_status
         return res.json({
           status: "approved",
           oid: o.Oid,
           category,
           boarding_status: o.boarding_status || "pending",
+          return_status: o.return_status || "pending",
         });
       }
       return res.json({ status: "approved", oid: o.Oid, category });
