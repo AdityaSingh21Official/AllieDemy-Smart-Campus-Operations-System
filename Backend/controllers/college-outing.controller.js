@@ -110,16 +110,17 @@ exports.getTodaysApprovedCollegeOutings = async (req, res) => {
   if (!user) return;
   try {
     const [rows] = await pool.query(`
-      SELECT o.Oid, o.sid, s.Sname, s.profile_image,
-             co.boarding_status, co.return_status
-      FROM outing o
-      JOIN student s ON o.sid = s.sid
-      JOIN college_outing co ON o.Oid = co.oid
-      WHERE o.OutingCategory = 'college'
-        AND o.status = 'APPROVED'
-        AND o.outingDate = CURDATE()
-      ORDER BY s.Sname ASC
-    `);
+  SELECT o.Oid, o.sid, s.Sname, s.profile_image,
+         co.boarding_status, co.return_status,
+         co.exit_time, co.entry_time
+  FROM outing o
+  JOIN student s ON o.sid = s.sid
+  JOIN college_outing co ON o.Oid = co.oid
+  WHERE o.OutingCategory = 'college'
+    AND o.status = 'APPROVED'
+    AND o.outingDate = CURDATE()
+  ORDER BY s.Sname ASC
+`);
     res.json(rows);
   } catch (err) {
     console.error("getTodaysApprovedCollegeOutings error:", err);
@@ -391,7 +392,7 @@ exports.verifyStudentOTP = async (req, res) => {
     }
 
     await pool.query(
-      `UPDATE college_outing SET boarding_status = 'boarded' WHERE oid = ?`,
+      `UPDATE college_outing SET boarding_status = 'boarded', exit_time = NOW() WHERE oid = ?`,
       [outingRows[0].Oid],
     );
 

@@ -1,8 +1,4 @@
 const pool = require("../db");
-
-/**
- * Get schedule for next 7 days (with defaults applied)
- */
 /**
  * Get schedule for next 7 days (with defaults applied)
  */

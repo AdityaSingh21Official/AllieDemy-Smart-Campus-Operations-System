@@ -346,7 +346,6 @@
         </div>
 
         <!-- Approved College Card -->
-        <!-- Approved College Card -->
         <div
           id="approvedCollegeCard"
           class="hidden bg-white border border-gray-200 rounded-lg p-8 text-center"
@@ -418,9 +417,15 @@
             <h2 class="text-xl font-semibold text-gray-900 mb-2">
               Boarded Successfully!
             </h2>
-            <p class="text-sm text-gray-600">
+            <p class="text-sm text-gray-600 p-2">
               You have been marked as boarded. Enjoy your outing!
             </p>
+            <button
+              onclick="window.location.href = 'student-qr.html'"
+              class="px-6 py-2 bg-red-800 text-white rounded-lg text-sm font-medium hover:bg-red-900 transition-colors mb-2"
+            >
+              View QR Code
+            </button>
           </div>
         </div>
       </section>
@@ -720,7 +725,6 @@
       }
 
       checkStatus();
-
       const socket = io();
 
       // Register this student's socket on connect

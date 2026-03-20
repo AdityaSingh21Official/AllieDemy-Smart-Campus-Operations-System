@@ -107,24 +107,29 @@ exports.decideOuting = async (req, res) => {
 exports.getApprovedOutingsHistory = async (req, res) => {
   try {
     const [rows] = await pool.query(`
-      SELECT 
-        o.Oid,
-        o.destination,
-        o.OutingTime,
-        o.OutingCategory,
-        o.outingDate,
-        s.sid,
-        s.Sname,
-        s.SoffEmail,
-        so.exit_time,
-        so.entry_time,
-        so.approval_status
-      FROM outing o
-      JOIN student s ON o.sid = s.sid
-      LEFT JOIN self_outing so ON o.Oid = so.oid
-      WHERE o.status = 'APPROVED'
-      ORDER BY o.outingDate DESC, o.Oid DESC
-    `);
+  SELECT 
+    o.Oid,
+    o.destination,
+    o.OutingTime,
+    o.OutingCategory,
+    o.outingDate,
+    s.sid,
+    s.Sname,
+    s.SoffEmail,
+    so.exit_time AS self_exit_time,
+    so.entry_time AS self_entry_time,
+    so.approval_status,
+    co.boarding_status,
+    co.return_status,
+    co.exit_time AS college_exit_time,
+    co.entry_time AS college_entry_time
+  FROM outing o
+  JOIN student s ON o.sid = s.sid
+  LEFT JOIN self_outing so ON o.Oid = so.oid
+  LEFT JOIN college_outing co ON o.Oid = co.oid
+  WHERE o.status = 'APPROVED'
+  ORDER BY o.outingDate DESC, o.Oid DESC
+`);
 
     res.json(rows);
   } catch (err) {

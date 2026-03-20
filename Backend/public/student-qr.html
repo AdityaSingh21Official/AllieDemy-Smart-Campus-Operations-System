@@ -277,71 +277,179 @@
           "text-sm font-semibold text-green-600 mb-4";
       });
 
+      // Listen for college return confirmation from guard
+      socket.on("college-return-confirmed", () => {
+        console.log("College return confirmed by guard");
+        document.getElementById("qrImg").classList.add("hidden");
+        document.getElementById("status").textContent =
+          "✅ Return confirmed! College outing completed.";
+        document.getElementById("status").className =
+          "text-sm font-semibold text-green-600 mb-4";
+      });
+
+      // Listen for late entry confirmation (self outing)
+      socket.on("entry-confirmed-late", () => {
+        console.log("Late entry confirmed by guard");
+        document.getElementById("qrImg").classList.add("hidden");
+        document.getElementById("status").textContent =
+          "⚠️ Late entry confirmed (after 10 PM). You were marked absent.";
+        document.getElementById("status").className =
+          "text-sm font-semibold text-orange-600 mb-4";
+      });
+
+      // Listen for late college return confirmation
+      socket.on("college-return-confirmed-late", () => {
+        console.log("Late college return confirmed by guard");
+        document.getElementById("qrImg").classList.add("hidden");
+        document.getElementById("status").textContent =
+          "⚠️ Late return confirmed (after 10 PM). You were marked absent.";
+        document.getElementById("status").className =
+          "text-sm font-semibold text-orange-600 mb-4";
+      });
+
       async function loadQR() {
         try {
-          // 1️⃣ Fetch approved outing
-          const outingRes = await fetch("/api/outing/my-approved", {
+          // 1️⃣ Check current status to see what type of outing is active
+          const statusRes = await fetch("/api/outing/my-status", {
             headers: { Authorization: token },
           });
 
-          if (!outingRes.ok) {
-            throw new Error("No approved outing found");
+          if (!statusRes.ok) {
+            throw new Error("Failed to fetch status");
           }
 
-          const outingData = await outingRes.json();
+          const statusData = await statusRes.json();
 
-          // 2️⃣ Check current exit/entry status
-          const statusRes = await fetch(`/api/student/outing-history`, {
-            headers: { Authorization: token },
-          });
-
-          const history = await statusRes.json();
-          const currentOuting = history.find((h) => h.Oid === outingData.oid);
-
-          // Determine direction based on exit/entry times
-          let direction = "OUT";
-          let statusMessage = "Scan this QR to EXIT";
-          let statusClass = "text-sm font-semibold text-blue-600 mb-4";
-
+          // If no active outing
           if (
-            currentOuting &&
-            currentOuting.exit_time &&
-            !currentOuting.entry_time
+            statusData.status === "none" ||
+            statusData.status === "rejected" ||
+            statusData.status === "completed"
           ) {
-            direction = "IN";
-            statusMessage = "Scan this QR to ENTER";
-            statusClass = "text-sm font-semibold text-green-600 mb-4";
-          } else if (currentOuting && currentOuting.entry_time) {
-            throw new Error("Outing already completed");
+            throw new Error("No active outing found");
           }
 
-          // 3️⃣ Generate QR with appropriate direction
-          const qrRes = await fetch("/api/qr/generate", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: token,
-            },
-            body: JSON.stringify({
-              oid: outingData.oid,
-              direction: direction,
-            }),
-          });
+          // If pending approval
+          if (statusData.status === "pending") {
+            throw new Error("Outing pending approval");
+          }
 
-          const qrData = await qrRes.json();
-          if (!qrRes.ok) throw new Error(qrData.msg);
+          const category = statusData.category;
+          const oid = statusData.oid;
 
-          document.getElementById("qrImg").src = qrData.qr;
-          document.getElementById("qrImg").classList.remove("hidden");
-          document.getElementById("status").textContent = statusMessage;
-          document.getElementById("status").className = statusClass;
+          // ====== COLLEGE OUTING LOGIC ======
+          if (category === "college") {
+            // College outings only generate QR for RETURN (direction: IN)
+            const boardingStatus = statusData.boarding_status;
 
-          // Auto-refresh QR every 4 minutes (before 5-min expiry)
-          setTimeout(loadQR, 240000);
+            if (boardingStatus !== "boarded") {
+              throw new Error("You must board the bus first using OTP");
+            }
+
+            // Fetch full history to check return_status
+            const historyRes = await fetch(`/api/student/outing-history`, {
+              headers: { Authorization: token },
+            });
+            const history = await historyRes.json();
+            const currentOuting = history.find((h) => h.Oid === oid);
+
+            // Check if already returned (this should ideally come from college_outing table)
+            // But since history doesn't show return_status, we'll just generate the QR
+            // The backend will validate if already returned
+
+            // Generate QR for ENTRY (return)
+            const qrRes = await fetch("/api/qr/generate", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: token,
+              },
+              body: JSON.stringify({
+                oid: oid,
+                direction: "IN",
+              }),
+            });
+
+            const qrData = await qrRes.json();
+            if (!qrRes.ok) throw new Error(qrData.msg);
+
+            document.getElementById("qrImg").src = qrData.qr;
+            document.getElementById("qrImg").classList.remove("hidden");
+            document.getElementById("status").textContent =
+              "Scan this QR to ENTER (Return from College Outing)";
+            document.getElementById("status").className =
+              "text-sm font-semibold text-green-600 mb-4";
+
+            // Auto-refresh QR every 4 minutes (before 5-min expiry)
+            setTimeout(loadQR, 240000);
+            return;
+          }
+
+          // ====== SELF OUTING LOGIC (existing) ======
+          if (category === "self") {
+            // Fetch history to check exit/entry times
+            const historyRes = await fetch(`/api/student/outing-history`, {
+              headers: { Authorization: token },
+            });
+            const history = await historyRes.json();
+            const currentOuting = history.find((h) => h.Oid === oid);
+
+            // Determine direction based on exit/entry times
+            let direction = "OUT";
+            let statusMessage = "Scan this QR to EXIT";
+            let statusClass = "text-sm font-semibold text-blue-600 mb-4";
+
+            if (
+              currentOuting &&
+              currentOuting.exit_time &&
+              !currentOuting.entry_time
+            ) {
+              direction = "IN";
+              statusMessage = "Scan this QR to ENTER";
+              statusClass = "text-sm font-semibold text-green-600 mb-4";
+            } else if (currentOuting && currentOuting.entry_time) {
+              throw new Error("Outing already completed");
+            }
+
+            // Generate QR with appropriate direction
+            const qrRes = await fetch("/api/qr/generate", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: token,
+              },
+              body: JSON.stringify({
+                oid: oid,
+                direction: direction,
+              }),
+            });
+
+            const qrData = await qrRes.json();
+            if (!qrRes.ok) throw new Error(qrData.msg);
+
+            document.getElementById("qrImg").src = qrData.qr;
+            document.getElementById("qrImg").classList.remove("hidden");
+            document.getElementById("status").textContent = statusMessage;
+            document.getElementById("status").className = statusClass;
+
+            // Auto-refresh QR every 4 minutes (before 5-min expiry)
+            setTimeout(loadQR, 240000);
+          }
         } catch (err) {
-          document.getElementById("status").textContent = err.message;
-          document.getElementById("status").className =
-            "text-sm text-red-600 mb-4";
+          // Check if it's a completion message
+          if (
+            err.message.includes("completed") ||
+            err.message.includes("Outing already completed")
+          ) {
+            document.getElementById("status").textContent =
+              "✅ Outing completed! You can request a new outing tomorrow.";
+            document.getElementById("status").className =
+              "text-sm text-green-600 mb-4";
+          } else {
+            document.getElementById("status").textContent = err.message;
+            document.getElementById("status").className =
+              "text-sm text-red-600 mb-4";
+          }
           document.getElementById("qrImg").classList.add("hidden");
         }
       }

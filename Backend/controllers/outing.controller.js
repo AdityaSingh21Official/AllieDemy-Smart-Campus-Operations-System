@@ -18,7 +18,6 @@ exports.requestOuting = async (req, res) => {
     const category = outingCategory.toLowerCase();
 
     // Validate college outing against schedule
-    // Validate college outing against schedule
     if (category === "college") {
       const [scheduleRows] = await pool.query(
         `SELECT is_enabled, departure_time, return_time
@@ -150,7 +149,8 @@ exports.getMyStatus = async (req, res) => {
   const sid = req.user.sid;
   try {
     const [rows] = await pool.query(
-      `SELECT o.Oid, o.status, o.OutingCategory, so.entry_time, co.boarding_status
+      `SELECT o.Oid, o.status, o.OutingCategory, so.entry_time, 
+              co.boarding_status, co.return_status
        FROM outing o
        LEFT JOIN self_outing so ON so.oid = o.Oid
        LEFT JOIN college_outing co ON co.oid = o.Oid
@@ -171,13 +171,24 @@ exports.getMyStatus = async (req, res) => {
     if (o.status.toLowerCase() === "rejected") {
       return res.json({ status: "rejected", oid: o.Oid, category });
     }
+    if (o.status.toLowerCase() === "unutilized") {
+      return res.json({ status: "none" }); // Unutilized = allow new request
+    }
     if (o.status.toLowerCase() === "approved") {
-      // self: completed if entry_time exists
+      // SELF: completed if entry_time exists
       if (category === "self" && o.entry_time) {
         return res.json({ status: "completed", oid: o.Oid, category });
       }
-      // college: include boarding_status so frontend can show OTP vs boarded view
+      // COLLEGE: completed if return_status is 'returned', 'late', or 'absent'
       if (category === "college") {
+        if (
+          o.return_status === "returned" ||
+          o.return_status === "late" ||
+          o.return_status === "absent"
+        ) {
+          return res.json({ status: "completed", oid: o.Oid, category });
+        }
+        // Still active - include boarding_status so frontend can show OTP vs boarded view
         return res.json({
           status: "approved",
           oid: o.Oid,

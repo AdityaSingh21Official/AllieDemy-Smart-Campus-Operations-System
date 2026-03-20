@@ -91,6 +91,38 @@ cron.schedule("1 0 * * *", async () => {
   }
 });
 
+// Auto-mark students as absent if not returned by 10 PM
+cron.schedule("37 20 * * *", async () => {
+  try {
+    // SELF OUTINGS: Mark as absent if exit_time exists but no entry_time by 10 PM
+    await pool.query(
+      `UPDATE self_outing so
+       JOIN outing o ON so.oid = o.Oid
+       SET so.entry_time = CONCAT(DATE(NOW()), ' 22:00:00')
+       WHERE o.OutingCategory = 'self'
+         AND o.outingDate = CURDATE()
+         AND so.exit_time IS NOT NULL
+         AND so.entry_time IS NULL`,
+    );
+
+    // COLLEGE OUTINGS: Mark as absent if boarded but not returned by 10 PM
+    await pool.query(
+      `UPDATE college_outing co
+       JOIN outing o ON co.oid = o.Oid
+       SET co.return_status = 'absent', 
+           co.entry_time = CONCAT(DATE(NOW()), ' 22:00:00')
+       WHERE o.OutingCategory = 'college'
+         AND o.outingDate = CURDATE()
+         AND co.boarding_status = 'boarded'
+         AND co.return_status = 'pending'`,
+    );
+
+    console.log("✅ Auto-marked absent students at 10 PM");
+  } catch (err) {
+    console.error("❌ Error marking absent students:", err);
+  }
+});
+
 const http = require("http");
 const https = require("https");
 const { Server } = require("socket.io");
