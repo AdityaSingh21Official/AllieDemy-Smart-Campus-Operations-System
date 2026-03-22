@@ -155,12 +155,11 @@
                   required
                 >
                   <option value="">Select a category</option>
-                  <option value="hostel">Hostel Facilities</option>
-                  <option value="food">Food & Mess</option>
-                  <option value="maintenance">Maintenance</option>
-                  <option value="academic">Academic</option>
-                  <option value="transport">Transport</option>
-                  <option value="other">Other</option>
+                  <option value="Hostel Facilities">Hostel Facilities</option>
+                  <option value="Food & Mess">Food & Mess</option>
+                  <option value="Maintenance">Maintenance</option>
+                  <option value="Academic">Academic</option>
+                  <option value="Transport">Transport</option>
                 </select>
               </div>
 
@@ -251,20 +250,15 @@
     <script>
       loadMobileNav("student", "raise-complaint");
 
-      document
-        .getElementById("complaintForm")
-        .addEventListener("submit", function (e) {
-          e.preventDefault();
-          document.getElementById("successMessage").classList.remove("hidden");
-          setTimeout(() => {
-            window.location.href = "complaint-status.html";
-          }, 2000);
-        });
-
-      if (!sessionStorage.getItem("userRole")) {
+      // Check authentication
+      if (
+        !sessionStorage.getItem("userRole") ||
+        sessionStorage.getItem("userRole") !== "student"
+      ) {
         window.location.href = "index.html";
       }
 
+      // Profile dropdown
       const profileBtn = document.getElementById("profileBtn");
       const profileMenu = document.getElementById("profileMenu");
 
@@ -272,12 +266,69 @@
         profileMenu.classList.toggle("hidden");
       });
 
-      // Close dropdown when clicking outside
       document.addEventListener("click", (e) => {
         if (!profileBtn.contains(e.target) && !profileMenu.contains(e.target)) {
           profileMenu.classList.add("hidden");
         }
       });
+
+      function logout() {
+        sessionStorage.clear();
+        window.location.href = "index.html";
+      }
+
+      // Submit complaint
+      document
+        .getElementById("complaintForm")
+        .addEventListener("submit", async function (e) {
+          e.preventDefault();
+
+          const category = document.getElementById("category").value;
+          const description = document.getElementById("description").value;
+          const token = sessionStorage.getItem("token");
+
+          if (!token) {
+            alert("Please login first");
+            window.location.href = "index.html";
+            return;
+          }
+
+          try {
+            const response = await fetch("/api/complaint/submit", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: token,
+              },
+              body: JSON.stringify({ category, description }),
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+              // Show success message
+              const successMsg = document.getElementById("successMessage");
+              if (data.grouped) {
+                successMsg.innerHTML =
+                  '<p class="text-green-800 font-medium">✓ Complaint submitted! Similar complaint found - your issue has been grouped.</p>';
+              } else {
+                successMsg.innerHTML =
+                  '<p class="text-green-800 font-medium">✓ Complaint submitted successfully!</p>';
+              }
+              successMsg.classList.remove("hidden");
+
+              // Redirect after 2 seconds
+              setTimeout(() => {
+                window.location.href = "complaint-status.html";
+              }, 2000);
+            } else {
+              alert(data.msg || "Failed to submit complaint");
+            }
+          } catch (error) {
+            console.error("Error submitting complaint:", error);
+            alert("Error submitting complaint. Please try again.");
+          }
+        });
     </script>
   </body>
 </html>

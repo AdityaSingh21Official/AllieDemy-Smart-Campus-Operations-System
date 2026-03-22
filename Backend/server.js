@@ -17,6 +17,9 @@ app.use("/api/outing", require("./routes/outing.routes"));
 app.use("/api/qr", require("./routes/qr.routes"));
 app.use("/api/college-outing", require("./routes/college-outing.routes"));
 app.use("/api/schedule", require("./routes/schedule.routes"));
+app.use("/api/management", require("./routes/management.routes"));
+app.use("/api/event", require("./routes/event.routes"));
+app.use("/api/complaint", require("./routes/complaint.routes"));
 
 const cron = require("node-cron");
 

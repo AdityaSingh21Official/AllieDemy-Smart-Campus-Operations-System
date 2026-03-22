@@ -31,12 +31,12 @@ router.post("/login", async (req, res) => {
       });
     }
 
-    // ADMIN LOGIN (Warden or Guard)
+    // ADMIN LOGIN (Warden, Guard, or Management)
     if (role === "admin") {
       // Check if it's a warden
       const [wardenRows] = await pool.query(
         "SELECT Wid, Wname FROM warden WHERE Wemail=? AND Wid=?",
-        [username, password], // Using email as username, Wid as password
+        [username, password],
       );
 
       if (wardenRows.length > 0) {
@@ -79,10 +79,65 @@ router.post("/login", async (req, res) => {
         });
       }
 
+      // Check if it's management (Campus/Facilities Incharge)
+      const [mgmtRows] = await pool.query(
+        "SELECT mid, mrole FROM management WHERE mrole=? AND mid=?",
+        [username, password],
+      );
+
+      if (mgmtRows.length > 0) {
+        const token = jwt.sign(
+          { role: "management", mid: mgmtRows[0].mid },
+          process.env.JWT_SECRET,
+          { expiresIn: "2h" },
+        );
+
+        return res.json({
+          token,
+          role: "admin",
+          actualRole: "management",
+          name: mgmtRows[0].mrole,
+          mid: mgmtRows[0].mid,
+          id: mgmtRows[0].mid,
+        });
+      }
+
       return res.status(401).json({ msg: "Invalid admin credentials" });
     }
 
     res.status(400).json({ msg: "Invalid role" });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// MANAGEMENT LOGIN endpoint
+router.post("/login/management", async (req, res) => {
+  const { mid, mcontact } = req.body;
+
+  try {
+    const [rows] = await pool.query(
+      "SELECT mid, mrole FROM management WHERE mid=? AND mcontact=?",
+      [mid, mcontact],
+    );
+
+    if (rows.length === 0) {
+      return res.status(401).json({ msg: "Invalid credentials" });
+    }
+
+    const token = jwt.sign(
+      { role: "management", mid: rows[0].mid },
+      process.env.JWT_SECRET,
+      { expiresIn: "2h" },
+    );
+
+    return res.json({
+      token,
+      role: "management",
+      actualRole: "management",
+      name: rows[0].mrole,
+      mid: rows[0].mid,
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

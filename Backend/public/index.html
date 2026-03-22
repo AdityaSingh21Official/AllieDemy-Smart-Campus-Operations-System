@@ -147,7 +147,7 @@
 
         <!-- Copyright -->
         <p class="text-center text-s text-white mt-6">
-          © 2026 Avantika University. All rights reserved.
+          © 2026 Aditya & Ayushi Singh. All rights reserved.
         </p>
       </div>
     </div>
@@ -246,7 +246,7 @@
           }
 
           sessionStorage.setItem("token", data.token);
-          sessionStorage.setItem("userRole", data.actualRole); // warden or guard
+          sessionStorage.setItem("userRole", data.actualRole); // warden or guard or management
           sessionStorage.setItem("userName", data.name);
           sessionStorage.setItem("userId", data.id);
 
@@ -255,6 +255,8 @@
             window.location.href = "warden-dashboard.html";
           } else if (data.actualRole === "guard") {
             window.location.href = "guard.html";
+          } else if (data.actualRole === "management") {
+            window.location.href = "management-dashboard.html";
           } else {
             alert("Unknown role");
           }

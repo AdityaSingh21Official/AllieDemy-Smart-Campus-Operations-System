@@ -147,92 +147,61 @@
 
       <!-- Content -->
       <main class="p-4 lg:p-8">
-        <div class="max-w-3xl mx-auto space-y-4">
-          <!-- Complaint Item -->
-          <div class="bg-white border border-gray-200 rounded-lg p-4">
-            <div class="flex justify-between items-start">
-              <div>
-                <div class="text-xs text-gray-500 font-mono mb-1">
-                  CMP-003 · Priority: Low
-                </div>
-                <h3 class="font-medium text-gray-900">Maintenance</h3>
-                <p class="text-sm text-gray-600 mt-1">
-                  Broken window in common room
-                </p>
-              </div>
-              <span
-                class="text-xs bg-yellow-100 text-yellow-700 px-2 py-1 rounded"
+        <div class="max-w-3xl mx-auto">
+          <!-- Loading State -->
+          <div id="loadingState" class="text-center py-12">
+            <div
+              class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-red-800"
+            ></div>
+            <p class="mt-2 text-gray-600">Loading your complaints...</p>
+          </div>
+
+          <!-- Empty State -->
+          <div id="emptyState" class="hidden text-center py-12">
+            <svg
+              class="mx-auto h-12 w-12 text-gray-400"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+              />
+            </svg>
+            <h3 class="mt-2 text-sm font-medium text-gray-900">
+              No complaints yet
+            </h3>
+            <p class="mt-1 text-sm text-gray-500">
+              You haven't submitted any complaints.
+            </p>
+            <div class="mt-6">
+              <a
+                href="raise-complaint.html"
+                class="inline-flex items-center px-4 py-2 bg-red-800 text-white rounded-lg hover:bg-red-900"
               >
-                Pending
-              </span>
-            </div>
-
-            <div
-              class="flex justify-between items-center mt-3 text-xs text-gray-500"
-            >
-              <span>Submitted: Jan 23, 2026</span>
-              <button class="text-red-800 hover:underline">View details</button>
-            </div>
-          </div>
-
-          <!-- Complaint Item -->
-          <div class="bg-white border border-gray-200 rounded-lg p-4">
-            <div class="flex justify-between items-start">
-              <div>
-                <div class="text-xs text-gray-500 font-mono mb-1">
-                  CMP-002 · Priority: Medium
-                </div>
-                <h3 class="font-medium text-gray-900">Food & Mess</h3>
-                <p class="text-sm text-gray-600 mt-1">
-                  Quality of dinner needs improvement
-                </p>
-              </div>
-              <span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">
-                In Progress
-              </span>
-            </div>
-
-            <div
-              class="flex justify-between items-center mt-3 text-xs text-gray-500"
-            >
-              <span>Submitted: Jan 22, 2026</span>
-              <button class="text-red-800 hover:underline">View details</button>
+                <svg
+                  class="mr-2 h-5 w-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M12 4v16m8-8H4"
+                  />
+                </svg>
+                Raise a Complaint
+              </a>
             </div>
           </div>
 
-          <!-- Complaint Item -->
-          <div class="bg-white border border-gray-200 rounded-lg p-4">
-            <div class="flex justify-between items-start">
-              <div>
-                <div class="text-xs text-gray-500 font-mono mb-1">
-                  CMP-001 · Priority: High
-                </div>
-                <h3 class="font-medium text-gray-900">Hostel Facilities</h3>
-                <p class="text-sm text-gray-600 mt-1">
-                  AC not working in Room 204
-                </p>
-              </div>
-              <span
-                class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded"
-              >
-                Resolved
-              </span>
-            </div>
-
-            <div
-              class="flex justify-between items-center mt-3 text-xs text-gray-500"
-            >
-              <span>Submitted: Jan 20, 2026</span>
-              <button class="text-red-800 hover:underline">View details</button>
-            </div>
-          </div>
-
-          <!-- Empty state (keep for production) -->
-          <!--
-          <div class="text-center text-sm text-gray-500 py-12">
-            No complaints submitted yet.
-          </div>
-          -->
+          <!-- Complaints Container -->
+          <div id="complaintsContainer" class="hidden space-y-4"></div>
         </div>
       </main>
     </div>
@@ -242,6 +211,16 @@
     <script src="js/components.js"></script>
     <script>
       loadMobileNav("student", "complaint-status");
+
+      // Check authentication
+      if (
+        !sessionStorage.getItem("userRole") ||
+        sessionStorage.getItem("userRole") !== "student"
+      ) {
+        window.location.href = "index.html";
+      }
+
+      const token = sessionStorage.getItem("token");
 
       // Profile dropdown
       const profileBtn = document.getElementById("profileBtn");
@@ -261,9 +240,114 @@
         window.location.href = "index.html";
       }
 
-      if (!sessionStorage.getItem("userRole")) {
-        window.location.href = "index.html";
+      // Load student's complaints
+      async function loadMyComplaints() {
+        try {
+          const response = await fetch("/api/complaint/my-complaints", {
+            headers: { Authorization: token },
+          });
+
+          if (!response.ok) {
+            throw new Error("Failed to fetch complaints");
+          }
+
+          const complaints = await response.json();
+
+          document.getElementById("loadingState").classList.add("hidden");
+
+          if (complaints.length === 0) {
+            document.getElementById("emptyState").classList.remove("hidden");
+          } else {
+            document
+              .getElementById("complaintsContainer")
+              .classList.remove("hidden");
+            displayComplaints(complaints);
+          }
+        } catch (error) {
+          console.error("Error loading complaints:", error);
+          document.getElementById("loadingState").innerHTML =
+            '<p class="text-red-600">Error loading complaints. Please try again.</p>';
+        }
       }
+
+      function displayComplaints(complaints) {
+        const container = document.getElementById("complaintsContainer");
+        container.innerHTML = "";
+
+        complaints.forEach((complaint) => {
+          const card = createComplaintCard(complaint);
+          container.appendChild(card);
+        });
+      }
+
+      function createComplaintCard(complaint) {
+        const card = document.createElement("div");
+        card.className = "bg-white border border-gray-200 rounded-lg p-4";
+
+        const statusColors = {
+          pending: "bg-yellow-100 text-yellow-700",
+          "in-progress": "bg-blue-100 text-blue-700",
+          resolved: "bg-green-100 text-green-700",
+        };
+
+        const statusColor =
+          statusColors[complaint.Cstatus] || "bg-gray-100 text-gray-700";
+        const statusText =
+          complaint.Cstatus === "in-progress"
+            ? "In Progress"
+            : complaint.Cstatus.charAt(0).toUpperCase() +
+              complaint.Cstatus.slice(1);
+
+        card.innerHTML = `
+          <div class="flex justify-between items-start">
+            <div class="flex-1">
+              <div class="text-xs text-gray-500 font-mono mb-1">
+                #${complaint.Cid}
+              </div>
+              <h3 class="font-medium text-gray-900">${complaint.category}</h3>
+              <p class="text-sm text-gray-600 mt-1">${complaint.cdesc}</p>
+              
+              ${
+                complaint.assigned_to
+                  ? `<div class="mt-2 text-xs text-gray-500">
+                  Assigned to: ${complaint.assigned_to}
+                </div>`
+                  : ""
+              }
+            </div>
+            <span class="text-xs ${statusColor} px-3 py-1 rounded-full font-medium ml-4">
+              ${statusText}
+            </span>
+          </div>
+
+          <div class="flex justify-between items-center mt-3 pt-3 border-t border-gray-100 text-xs text-gray-500">
+            <span>Submitted: ${new Date(complaint.Cdate).toLocaleDateString(
+              "en-US",
+              {
+                year: "numeric",
+                month: "short",
+                day: "numeric",
+              },
+            )}</span>
+            ${
+              complaint.Resolution_Date
+                ? `<span class="text-green-600">Resolved: ${new Date(
+                    complaint.Resolution_Date,
+                  ).toLocaleDateString("en-US", {
+                    year: "numeric",
+                    month: "short",
+                    day: "numeric",
+                  })}</span>`
+                : `<span class="text-gray-400">Not resolved yet</span>`
+            }
+          </div>
+        `;
+
+        return card;
+      }
+
+      // Load complaints on page load
+      loadMyComplaints();
     </script>
   </body>
 </html>
